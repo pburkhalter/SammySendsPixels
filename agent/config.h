@@ -1,0 +1,66 @@
+/* Ambilight agent configuration (TOML subset, see config.toml). */
+#ifndef AMB_CONFIG_H
+#define AMB_CONFIG_H
+
+#include <stddef.h>
+
+#define AMB_STR 256
+
+enum amb_corner { CORNER_BL = 0, CORNER_TL, CORNER_TR, CORNER_BR };
+
+typedef struct {
+    /* [agent] */
+    double fps;
+    double idle_fps;   /* rate during a sustained black image */
+    int idle_after_s;  /* black-image duration before the idle rate */
+    int stats_interval_s;
+    char log_level[16];
+    char status_file[AMB_STR];
+    char pid_file[AMB_STR];
+    char log_file[AMB_STR]; /* log in daemon mode (start) */
+    int log_max_kb; /* log file is cleared when exceeded (only --log) */
+
+    /* [capture] */
+    char method[16]; /* "busctl" | "gdbus" (TV), "file" (host build) */
+    char busctl[AMB_STR];
+    char gdbus[AMB_STR];
+    int width, height, jpeg_quality;
+    char dir[AMB_STR];
+    char file_name[64];
+    int timeout_ms;
+    int backoff_min_ms, backoff_max_ms;
+    int standby_after_failures;
+    char host_image[AMB_STR]; /* host build only: image or directory */
+
+    /* [topology] */
+    int left, top, right, bottom; /* zones per side */
+    int corner_zones;             /* zones per corner (only between populated sides) */
+    enum amb_corner start;
+    int clockwise;
+    int leds_per_zone;
+    int scale_width, scale_height;
+    double depth; /* sampling depth as a fraction of image width/height */
+
+    /* [color] */
+    double gamma, brightness, saturation;
+    double smoothing_ms; /* smoothing time constant, 0 = off */
+    double black_threshold; /* mean luma 0..255 */
+    int black_frames;
+
+    /* [output] */
+    char driver[16]; /* "ddp" | "mock" */
+    char host[64];
+    int port;
+    double rate_hz; /* send rate (blending between capture frames) */
+    int destination_id;
+} amb_config;
+
+void config_defaults(amb_config *c);
+/* Reads a TOML file; unknown keys produce a warning.
+ * Returns 0 on success, otherwise -1 (error message in err). */
+int config_load(amb_config *c, const char *path, char *err, size_t errlen);
+/* Checks value ranges; returns 0 = valid. */
+int config_validate(const amb_config *c, char *err, size_t errlen);
+int config_zone_count(const amb_config *c);
+
+#endif
