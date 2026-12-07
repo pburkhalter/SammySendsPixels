@@ -1,0 +1,79 @@
+# Reference configuration: Govee H6199 (55-65" TV) on a 65" Samsung + Gledopto
+# GL-C-310WL running WLED. Verified end to end on a QE65Q60RATXZG (2026-12-07).
+#
+# H6199 specifics that are easy to get wrong:
+#   * RGBIC: one WS2811 IC drives three LEDs and consumes ONE pixel, so the
+#     114-LED strip has 38 addressable pixels. Set WLED's LED count to 38
+#     (Config -> LED Preferences -> Length) and keep leds_per_zone = 1.
+#   * Four ready-made segments (left/right 70 cm = 21 LEDs, top/bottom 1.2 m =
+#     36 LEDs) give 7/12/7/12 zones = 38.
+#   * WLED master brightness 255 (the default 128 halves everything) and the
+#     automatic brightness limiter at 2000 mA for the 12 V/2 A supply.
+#   * gamma 1.8 / saturation 1.0 looked right; 2.2 was too dark and 1.2 too
+#     saturated.
+#
+# Install:  CONFIG=configs/govee-h6199-65.toml TV=root@<tv-ip> scripts/deploy.sh
+# Set [output] host to your controller's IP first.
+# Ambilight agent — configuration (TOML)
+# On the TV: /opt/ambilight/config.toml (installed by scripts/deploy.sh)
+# Adjust for commissioning: [output] host, and [topology] if needed.
+
+[agent]
+fps = 10                  # capture rate; the TV manages at most ~12 fps (docs/measurements.md)
+idle_fps = 2              # rate during a sustained black image (saves CPU)
+idle_after_s = 10         # ... after this many seconds of black image
+stats_interval_s = 10     # stats to the log + health status every N seconds
+log_level = "info"        # debug | info | warn | error
+status_file = "/tmp/ambilight/status"   # health status (tmpfs)
+pid_file = "/tmp/ambilight/agent.pid"
+log_file = "/tmp/ambilight/agent.log"    # log in daemon mode (agent start)
+log_max_kb = 1024         # log (in /tmp) is cleared once it exceeds this
+
+[capture]
+method = "busctl"         # busctl (sd-bus, ~10 ms CPU/call) or gdbus (~44 ms)
+busctl = "/usr/bin/busctl"
+gdbus = "/usr/bin/gdbus"
+width = 320               # requested size; the TV actually delivers 480×270
+height = 180
+jpeg_quality = 60
+dir = "/tmp"              # tmpfs — never write frames to /opt
+file_name = "amb_frame"
+timeout_ms = 2000
+backoff_min_ms = 200      # backoff on capture errors (doubles)
+backoff_max_ms = 5000
+standby_after_failures = 5  # then LEDs off and pause (TV standby)
+# host_image = "test-image.ppm"  # host build only: image or directory
+
+[topology]
+# Govee H6199 (55-65"): four ready-made segments — left 70 cm, top 1.2 m,
+# right 70 cm, bottom 1.2 m = 21 + 36 + 21 + 36 LEDs at 30 LEDs/m = 114.
+# 3 LEDs per IC → 7 + 12 + 7 + 12 = 38 zones.
+left = 7
+top = 12
+right = 7
+bottom = 12
+corner_zones = 0          # zones per corner (only between two populated sides)
+start = "bottom-left"     # verified on the Q60R (2026-12-07): left red, top green,
+                          # right blue, bottom yellow with exactly these zone counts
+direction = "cw"          # cw = clockwise, ccw = counter-clockwise
+leds_per_zone = 1        # H6199 is RGBIC: one WS2811 IC drives 3 LEDs and
+                         # consumes one pixel, so the 114-LED strip needs 38
+                         # pixels — set WLED's LED count to 38 as well.
+scale_width = 96          # working resolution for sampling
+scale_height = 54
+depth = 0.12              # sampling depth from the image edge (fraction of width/height)
+
+[color]
+gamma = 1.8               # 2.2 dimmed mid-tones too much; disable gamma in WLED
+brightness = 1.0          # 0..1 (additional brightness limit in WLED)
+saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
+smoothing_ms = 100        # blending time constant in ms (0 = no smoothing)
+black_threshold = 6.0     # mean luma (0..255) below which the frame counts as black
+black_frames = 3          # this many dark frames in a row → LEDs off
+
+[output]
+driver = "ddp"            # ddp = WLED controller, mock = zone colors to the log
+host = "192.168.1.50"    # -> IP of your WLED controller (static DHCP lease)
+port = 4048
+rate_hz = 50              # send rate; blends between capture frames
+destination_id = 1        # DDP destination "default output device"

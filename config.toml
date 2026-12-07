@@ -1,6 +1,11 @@
-# Ambilight agent — configuration (TOML)
-# On the TV: /opt/ambilight/config.toml (installed by scripts/deploy.sh)
-# Adjust for commissioning: [output] host, and [topology] if needed.
+# Generic configuration template. Copy it, set [output] host, and adjust
+# [topology] to your strip. Ready-made profiles live in configs/ — e.g.
+#   configs/govee-h6199-65.toml   Govee H6199 (55-65"), RGBIC, 38 pixels
+#   CONFIG=configs/govee-h6199-65.toml TV=root@<tv-ip> scripts/deploy.sh
+#
+# On the TV this lands in /opt/ambilight/config.toml (installed by
+# scripts/deploy.sh). Adjust for commissioning: [output] host, and [topology]
+# if your strip/pixels differ.
 
 [agent]
 fps = 10                  # capture rate; the TV manages at most ~12 fps (docs/measurements.md)
@@ -29,35 +34,32 @@ standby_after_failures = 5  # then LEDs off and pause (TV standby)
 # host_image = "test-image.ppm"  # host build only: image or directory
 
 [topology]
-# Govee H6199 (55-65"): four ready-made segments — left 70 cm, top 1.2 m,
-# right 70 cm, bottom 1.2 m = 21 + 36 + 21 + 36 LEDs at 30 LEDs/m = 114.
-# 3 LEDs per IC → 7 + 12 + 7 + 12 = 38 zones.
+# Example: Govee H6199 on a 65" TV — four segments, 21/36/21/36 addressable
+# pixels = 7/12/7/12 zones. Adapt the numbers to your strip; see configs/.
 left = 7
 top = 12
 right = 7
 bottom = 12
 corner_zones = 0          # zones per corner (only between two populated sides)
-start = "bottom-left"     # verified on the Q60R (2026-12-07): left red, top green,
-                          # right blue, bottom yellow with exactly these zone counts
+start = "bottom-left"     # corner where the strip begins (looking at the screen)
 direction = "cw"          # cw = clockwise, ccw = counter-clockwise
-leds_per_zone = 1        # H6199 is RGBIC: one WS2811 IC drives 3 LEDs and
-                         # consumes one pixel, so the 114-LED strip needs 38
-                         # pixels — set WLED's LED count to 38 as well.
+leds_per_zone = 1        # RGBIC strips: one IC = one pixel for 3 LEDs.
+                         # Per-LED strips (WS2812B): 1; grouped strips: 2-3.
 scale_width = 96          # working resolution for sampling
 scale_height = 54
 depth = 0.12              # sampling depth from the image edge (fraction of width/height)
 
 [color]
-gamma = 1.8               # 2.2 dimmed mid-tones too much; disable gamma in WLED
+gamma = 2.2               # disable gamma correction in WLED (otherwise twice)
 brightness = 1.0          # 0..1 (additional brightness limit in WLED)
-saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
+saturation = 1.0          # 1.0 = unchanged
 smoothing_ms = 100        # blending time constant in ms (0 = no smoothing)
 black_threshold = 6.0     # mean luma (0..255) below which the frame counts as black
 black_frames = 3          # this many dark frames in a row → LEDs off
 
 [output]
 driver = "ddp"            # ddp = WLED controller, mock = zone colors to the log
-host = "192.168.0.32"    # WLED controller (fixed IP)
+host = "192.168.1.50"    # -> IP of your WLED controller
 port = 4048
 rate_hz = 50              # send rate; blends between capture frames
 destination_id = 1        # DDP destination "default output device"

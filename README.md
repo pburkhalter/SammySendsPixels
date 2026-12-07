@@ -43,6 +43,9 @@ make arm                                 # build/ambilight-agent (static, armv7,
 
 # config.toml: [output] host = IP of the WLED controller
 TV=root@<tv-ip> scripts/deploy.sh        # installs to /opt/ambilight (idempotent)
+
+# ready-made profiles live in configs/:
+CONFIG=configs/govee-h6199-65.toml TV=root@<tv-ip> scripts/deploy.sh
 ssh root@<tv-ip> /opt/ambilight/agent start
 ssh root@<tv-ip> /opt/ambilight/agent health
 ```
@@ -74,7 +77,8 @@ tests/          C unit and integration tests, Python tests, e2e.sh
 scripts/        build-arm.sh, deploy.sh, uninstall.sh
 docker/         build environment (ARM cross toolchain + test tools)
 docs/           documentation
-config.toml     configuration (topology, colors, target IP)
+config.toml     generic configuration template (topology, colors, target IP)
+configs/        ready-made profiles, e.g. govee-h6199-65.toml (RGBIC, 38 pixels)
 ```
 
 ## Notes
