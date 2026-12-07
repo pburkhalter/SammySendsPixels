@@ -69,7 +69,9 @@ Configuration only, no custom firmware (WLED ≥ 0.14):
    (`FORCE_CONFIG=1 TV=root@<tv-ip> scripts/deploy.sh`).
 2. **Config → LED Preferences**:
    - LED type **WS281x**, color order **GRB** (try RGB/BRG if the colors are wrong)
-   - Length **114**
+   - Length **38**: the H6199 is RGBIC — one WS2811 IC drives three LEDs and
+     consumes one pixel, so 114 LEDs = 38 addressable pixels. The agent sends one
+     pixel per zone (`topology.leds_per_zone = 1`)
    - **Automatic Brightness Limiter**: max. current 2000 mA
    - **Gamma correction for color off**, because the agent already applies it
    - No grouping needed, because the agent sends 114 pixels (each zone 3×).
@@ -79,7 +81,9 @@ Configuration only, no custom firmware (WLED ≥ 0.14):
    - Timeout 2500 ms (default): when packets stop arriving (TV off), WLED returns
      to its normal state after 2.5 s. To keep the LEDs off then, set the
      default preset or "Turn LEDs on after power up/reset" to **off**.
-4. **Brightness**: via the master brightness in WLED or `color.brightness`.
+4. **Brightness**: master brightness **255** (WLED's default 128 halves it), and
+   keep `color.gamma = 1.8` / `color.saturation = 1.0`; a gamma of 2.2 dims the
+   mid-tones noticeably.
    The agent handles smoothing and crossfading (`color.smoothing_ms`,
    `output.rate_hz`). Do not set an additional transition time in WLED.
 
