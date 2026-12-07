@@ -12,11 +12,11 @@ Byte  1     Sequence   1..15 cyclic (lower 4 bits; 0 = "not used")
 Byte  2     Data type  0x0B = RGB (type 001), 8 bits per channel (size 011)
 Byte  3     Dest. ID   1 = "default output device"
 Byte  4–7   Offset     byte offset into the pixel data, big endian (always 0)
-Byte  8–9   Length     number of data bytes, big endian (342 = 0x0156)
+Byte  8–9   Length     number of data bytes, big endian (114 = 0x0072)
 Byte 10…    Data       114 × RGB (R, G, B, 1 byte each), LED 0 first
 ```
 
-Total: **352 bytes** per frame (10 header + 114 × 3 data).
+Total: **124 bytes** per frame (10 header + 38 × 3 data).
 
 - **PUSH** is set in every packet because a frame always fits completely into one
   packet (max. 480 RGB LEDs = 1440 bytes, limit enforced in `config_validate`).

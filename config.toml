@@ -39,7 +39,9 @@ bottom = 12
 corner_zones = 0          # zones per corner (only between two populated sides)
 start = "bottom-left"     # corner where the strip starts (looking at the screen)
 direction = "cw"          # cw = clockwise, ccw = counter-clockwise
-leds_per_zone = 3
+leds_per_zone = 1        # H6199 is RGBIC: one WS2811 IC drives 3 LEDs and
+                         # consumes one pixel, so the 114-LED strip needs 38
+                         # pixels — set WLED's LED count to 38 as well.
 scale_width = 96          # working resolution for sampling
 scale_height = 54
 depth = 0.12              # sampling depth from the image edge (fraction of width/height)
