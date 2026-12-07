@@ -29,12 +29,13 @@ standby_after_failures = 5  # then LEDs off and pause (TV standby)
 # host_image = "test-image.ppm"  # host build only: image or directory
 
 [topology]
-# Govee H6199: left 21 LEDs, top 2×36, right 21 LEDs = 114 LEDs,
-# 3 LEDs per IC → 7 + 24 + 7 = 38 zones. No strip at the bottom.
+# Govee H6199 (55-65"): four ready-made segments — left 70 cm, top 1.2 m,
+# right 70 cm, bottom 1.2 m = 21 + 36 + 21 + 36 LEDs at 30 LEDs/m = 114.
+# 3 LEDs per IC → 7 + 12 + 7 + 12 = 38 zones.
 left = 7
-top = 24
+top = 12
 right = 7
-bottom = 0
+bottom = 12
 corner_zones = 0          # zones per corner (only between two populated sides)
 start = "bottom-left"     # corner where the strip starts (looking at the screen)
 direction = "cw"          # cw = clockwise, ccw = counter-clockwise
