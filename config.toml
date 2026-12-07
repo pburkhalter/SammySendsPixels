@@ -53,7 +53,7 @@ black_frames = 3          # this many dark frames in a row → LEDs off
 
 [output]
 driver = "ddp"            # ddp = WLED controller, mock = zone colors to the log
-host = "192.168.0.212"    # WLED controller (fixed IP)
+host = "192.168.0.32"    # WLED controller (fixed IP)
 port = 4048
 rate_hz = 50              # send rate; blends between capture frames
 destination_id = 1        # DDP destination "default output device"
