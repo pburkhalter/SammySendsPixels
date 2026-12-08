@@ -29,8 +29,8 @@ dir = "/tmp"              # tmpfs — never write frames to /opt
 file_name = "amb_frame"
 timeout_ms = 2000
 backoff_min_ms = 200      # backoff on capture errors (doubles)
-backoff_max_ms = 5000
-standby_after_failures = 5  # then LEDs off and pause (TV standby)
+backoff_max_ms = 1000
+standby_after_failures = 3  # then LEDs off and pause (TV standby)
 # host_image = "test-image.ppm"  # host build only: image or directory
 
 [topology]
