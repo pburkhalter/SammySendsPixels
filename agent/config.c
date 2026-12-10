@@ -328,7 +328,7 @@ int config_validate(const amb_config *c, char *err, size_t errlen)
     if (!strcmp(c->topology_mode, "columns"))
         CHECK(c->columns >= 1 && c->columns <= 480, "topology.columns must be 1..480");
     CHECK(c->gamma >= 0.1 && c->gamma <= 5, "color.gamma outside 0.1..5");
-    CHECK(c->brightness >= 0 && c->brightness <= 1, "color.brightness outside 0..1");
+    CHECK(c->brightness >= 0 && c->brightness <= 3, "color.brightness outside 0..3");
     CHECK(c->saturation >= 0 && c->saturation <= 3, "color.saturation outside 0..3");
     CHECK(c->smoothing_ms >= 0 && c->smoothing_ms <= 5000,
           "color.smoothing_ms must be in [0, 5000]");

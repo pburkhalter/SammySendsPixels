@@ -105,7 +105,8 @@ Configuration only, no custom firmware (WLED ≥ 0.14):
 | `leds_per_zone` | 1 |
 | WLED master brightness | 255 — 128 halves the DDP output |
 | Transition (controller) | **5 = 0.5 s** |
-| `color.gamma` / `saturation` | 1.8 / 1.0 |
+| `color.gamma` / `saturation` | 2.2 / 1.0 (neutral) |
+| `color.brightness` (gain) | 1.3 — the 2 A supply caps the frame anyway |
 | ABL | 2000 mA (12 V/2 A supply for the H6199) |
 
 ### Cabinet — WS2812B on GL-C-310WL, Wi-Fi
@@ -210,3 +211,12 @@ leds_per_zone = 1
 Every column is the mean colour of its vertical slice; the strip becomes a
 one-dimensional version of the screen. Region does not apply here; use
 `mode = "average"` with `region` for a single-zone crop.
+
+### Brightness: why a solid colour looks brighter
+
+A video edge averages 100–180 per channel; a colour set by hand is 255. With
+`color.gamma = 2.2` the difference grows (150 → ~80). `color.brightness` doubles
+as a **gain** (0..3): 1 = unchanged, >1 multiplies after saturation and clips at
+255. The cabinet runs 1.8 (its ABL still has headroom), the frame 1.3 (the 12 V/2 A
+supply is the limit there). Lower gamma (1.3–1.5) lifts midtones instead of
+clipping highlights — pick one, both at once washes the colours out.
