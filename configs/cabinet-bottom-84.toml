@@ -66,7 +66,7 @@ depth = 0.12              # sampling depth from the image edge (fraction of widt
 gamma = 1.5               # lifts dark scenes (2.2 was too dark)
 gamma_mode = "hybrid"       # shadows linear, highlights photographic
 gamma_linear = 0.6
-brightness = 1.8          # gain (this strip still has power headroom)
+brightness = 2.2          # gain; soft clip keeps the hue, ABL still has headroom
 saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
 smoothing_ms = 200
 black_threshold = 6.0     # mean luma (0..255) below which the frame counts as black
@@ -76,7 +76,7 @@ black_frames = 3          # this many dark frames in a row → LEDs off
 driver = "ddp"            # ddp = WLED controller, mock = zone colors to the log
 host = "192.168.1.51"    # -> IP of this strip's WLED controller
 port = 4048
-rate_hz = 30              # 30 Hz is enough at 10 fps and survives Wi-Fi
+rate_hz = 50              # more updates hide Wi-Fi jitter (the link, not the controller)
 destination_id = 1        # DDP destination "default output device"
 
 [control]
