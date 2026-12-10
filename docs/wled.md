@@ -195,3 +195,18 @@ leds_per_zone = 84        # one zone -> 84 pixels, all the same colour
 The cabinet strip runs that way (whole-image average, 1 zone × 84 pixels), which
 looks calmer than an edge and never flickers between left and right. Any
 rectangle works, e.g. `region = "0.25,0.25,0.5,0.5"` for the centre half.
+
+### Split the whole picture into vertical slices (`columns`)
+
+A strip behind the sofa can show the picture itself, one slice per pixel:
+
+```toml
+[topology]
+mode = "columns"      # 84 vertical slices, full height of the picture
+columns = 84          # = pixels of the strip
+leds_per_zone = 1
+```
+
+Every column is the mean colour of its vertical slice; the strip becomes a
+one-dimensional version of the screen. Region does not apply here; use
+`mode = "average"` with `region` for a single-zone crop.

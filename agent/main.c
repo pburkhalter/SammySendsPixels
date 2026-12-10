@@ -293,6 +293,7 @@ int main(int argc, char **argv)
     amb_image scaled = {cfg.scale_width, cfg.scale_height,
                         malloc((size_t)cfg.scale_width * cfg.scale_height * 3)};
     int average_mode = !strcmp(cfg.topology_mode, "average");
+    int columns_mode = !strcmp(cfg.topology_mode, "columns");
     double rx0 = 0, ry0 = 0, rx1 = 1, ry1 = 1;
     if (average_mode && cfg.region[0]) {
         double a, b, w2, h2;
@@ -321,7 +322,7 @@ int main(int argc, char **argv)
     uint8_t *zcol = malloc((size_t)zones * 3);
     if (!scaled.px || !raw || !target || !zcol || (!share_reader && capture_open(&cap, &cfg)) ||
         output_open(&out, &cfg) ||
-        (!average_mode && layout_build(&cfg, scaled.w, scaled.h, &layout)) ||
+        (!average_mode && !columns_mode && layout_build(&cfg, scaled.w, scaled.h, &layout)) ||
         color_init(&color, &cfg, zones)) {
         log_msg(LOG_ERROR, "initialization failed");
         return 1;
@@ -399,6 +400,8 @@ int main(int argc, char **argv)
             }
             if (average_mode) {
                 image_mean_rect(&scaled, rx0, ry0, rx1, ry1, raw);
+            } else if (columns_mode) {
+                zones_sample_columns(&scaled, zones, raw);
             } else {
                 zones_sample(&layout, &scaled, raw);
             }
@@ -423,7 +426,7 @@ int main(int argc, char **argv)
                 snprintf(p, sizeof(p), "%s/scaled.ppm", snapshot);
                 image_write_ppm(&scaled, p);
                 snprintf(p, sizeof(p), "%s/zones.ppm", snapshot);
-                if (!average_mode)
+                if (!average_mode && !columns_mode)
                     render_preview(&scaled, &layout, zcol, p);
                 printf("snapshot: frame %dx%d, capture %.0f ms (decode %.1f ms), "
                        "process %.1f ms, mean_luma %.1f\n",

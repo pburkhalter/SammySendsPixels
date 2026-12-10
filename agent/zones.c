@@ -138,6 +138,26 @@ void zones_sample(const amb_layout *l, const amb_image *img, double *out)
     }
 }
 
+void zones_sample_columns(const amb_image *img, int count, double *out)
+{
+    for (int i = 0; i < count; i++) {
+        int x0 = (int)((long)i * img->w / count);
+        int x1 = (int)((long)(i + 1) * img->w / count);
+        if (x1 <= x0)
+            x1 = x0 + 1;
+        double acc[3] = {0, 0, 0};
+        long cnt = 0;
+        for (int y = 0; y < img->h; y++)
+            for (int x = x0; x < x1 && x < img->w; x++) {
+                const uint8_t *p = img->px + ((size_t)y * img->w + x) * 3;
+                acc[0] += p[0]; acc[1] += p[1]; acc[2] += p[2];
+                cnt++;
+            }
+        for (int k = 0; k < 3; k++)
+            out[i * 3 + k] = cnt ? acc[k] / (double)cnt : 0.0;
+    }
+}
+
 void image_mean_rect(const amb_image *img, double fx0, double fy0, double fx1, double fy1,
                      double out[3])
 {
