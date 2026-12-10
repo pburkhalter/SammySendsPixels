@@ -24,7 +24,8 @@ log_file = "/tmp/ambilight/cabinet.log"    # log in daemon mode (agent start)
 log_max_kb = 1024         # log (in /tmp) is cleared once it exceeds this
 
 [capture]
-method = "busctl"         # busctl (sd-bus, ~10 ms CPU/call) or gdbus (~44 ms)
+share_file = "/tmp/ambilight/frame.bin"
+method = "shared"          # reads the master's frame buffer, no capture
 busctl = "/usr/bin/busctl"
 gdbus = "/usr/bin/gdbus"
 width = 320               # requested size; the TV actually delivers 480×270
