@@ -231,3 +231,28 @@ hue stays exact and only the brightness gives way.
 
 Measured example (raw × 1.8 = 437/229/230): hard clip gives (255/229/230) — washed
 out; the soft clip gives (255/133/134) — the same red, a little darker.
+
+### What gamma does
+
+The agent samples a zone's mean channel value `v` (0..255) and applies
+
+```
+out = 255 · (v / 255)^gamma
+```
+
+So black stays black and white stays white; everything in between moves. With
+`gamma > 1` mid-tones drop, with `gamma < 1` they rise:
+
+| in | γ 2.2 | γ 1.5 | γ 1.0 (linear) |
+|---|---|---|---|
+| 32 | 3 | 11 | 32 |
+| 64 | 12 | 32 | 64 |
+| 128 | 56 | **91** | 128 |
+| 192 | 137 | 167 | 192 |
+| 255 | 255 | 255 | 255 |
+
+γ 2.2 is the photographic/sRGB curve — "correct" for a display, but an ambient
+light behind the TV looks dark with it, because video edges rarely reach 255.
+γ 1.5 lifts the mid-tones without touching the endpoints; γ 1.0 is brightest but
+flat. `color.brightness` (gain) multiplies instead, which clips highlights —
+gamma does not clip.
