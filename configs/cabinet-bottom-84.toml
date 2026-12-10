@@ -1,5 +1,6 @@
-# Reference configuration: a second strip that mirrors the *bottom* edge of the
-# TV picture — e.g. a WS2812B strip behind a lowboard or inside a cabinet.
+# Reference configuration: a second strip that shows the *whole* picture split
+# into vertical slices — e.g. a WS2812B strip behind a lowboard or in a cabinet.
+# Reads the shared frame buffer instead of capturing (see docs/wled.md).
 #
 # Runs as a second agent instance (own config, pid/status/log and [control] port):
 #   /opt/ambilight/agent start -c /opt/ambilight/cabinet.toml
@@ -38,6 +39,8 @@ standby_after_failures = 3  # then LEDs off and pause (TV standby)
 # host_image = "test-image.ppm"  # host build only: image or directory
 
 [topology]
+mode = "columns"
+columns = 84
 # mode = "sides"   # or "average": mean of the picture (optionally region = "x,y,w,h")
 # Govee H6199 (55-65"): four ready-made segments — left 70 cm, top 1.2 m,
 # right 70 cm, bottom 1.2 m = 21 + 36 + 21 + 36 LEDs at 30 LEDs/m = 114.
@@ -50,7 +53,7 @@ corner_zones = 0          # zones per corner (only between two populated sides)
 start = "bottom-left"     # verified on the Q60R (2026-12-07): left red, top green,
                           # right blue, bottom yellow with exactly these zone counts
 direction = "ccw"         # use "cw" if the strip runs the other way round
-leds_per_zone = 6        # 14 zones x 6 = 84 pixels (bottom edge only)
+leds_per_zone = 1        # 84 columns = 84 pixels
 1        # H6199 is RGBIC: one WS2811 IC drives 3 LEDs and
                          # consumes one pixel, so the 114-LED strip needs 38
                          # pixels — set WLED's LED count to 38 as well.
@@ -60,9 +63,9 @@ depth = 0.12              # sampling depth from the image edge (fraction of widt
 
 [color]
 gamma = 2.2               # standard gamma (1.8 was brighter but less neutral)
-brightness = 1.0          # 0..1 (additional brightness limit in WLED)
+brightness = 1.8          # gain (this strip still has power headroom)
 saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
-smoothing_ms = 100        # blending time constant in ms (0 = no smoothing)
+smoothing_ms = 200
 black_threshold = 6.0     # mean luma (0..255) below which the frame counts as black
 black_frames = 3          # this many dark frames in a row → LEDs off
 
@@ -70,7 +73,7 @@ black_frames = 3          # this many dark frames in a row → LEDs off
 driver = "ddp"            # ddp = WLED controller, mock = zone colors to the log
 host = "192.168.1.51"    # -> IP of this strip's WLED controller
 port = 4048
-rate_hz = 50              # send rate; blends between capture frames
+rate_hz = 30              # 30 Hz is enough at 10 fps and survives Wi-Fi
 destination_id = 1        # DDP destination "default output device"
 
 [control]
