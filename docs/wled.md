@@ -108,7 +108,7 @@ Configuration only, no custom firmware (WLED ≥ 0.14):
 | `color.gamma` / `saturation` | 1.8 / 1.0 |
 | ABL | 2000 mA (12 V/2 A supply for the H6199) |
 
-### Cabinet — 5 m WS2812B (150 LEDs) on GL-C-310WL, Wi-Fi
+### Cabinet — WS2812B on GL-C-310WL, Wi-Fi
 
 A **second agent instance** mirrors the bottom TV edge onto the strip:
 
@@ -118,10 +118,10 @@ A **second agent instance** mirrors the bottom TV edge onto the strip:
 
 | Setting | Value |
 |---|---|
-| WLED LED count | **150** (WS2812B: one pixel per LED) |
-| `topology` | left 0, top 0, right 0, **bottom 25** |
-| `leds_per_zone` | **6** → 150 pixels |
-| ABL | 9000 mA (5 V/15 A supply; controller max 10 A total) |
+| WLED LED count | **84** (WS2812B: one pixel per LED; 66 LEDs cut off from the 150 after mounting) |
+| `topology` | left 0, top 0, right 0, **bottom 14** |
+| `leds_per_zone` | **6** → 84 pixels |
+| ABL | 5000 mA (84 × 55 mA ≈ 4.6 A; 5 V/15 A supply) |
 | Realtime timeout | 100 × 100 ms = **10 s** — a weak Wi-Fi link (RSSI −73 dBm) drops single packets, and the default 2.5 s made WLED flash its idle colour |
 | Own pid/status/log files + `[control] port = 8778` | yes |
 
@@ -130,9 +130,9 @@ A **second agent instance** mirrors the bottom TV edge onto the strip:
 ### Shortening the strip later
 
 1. Set WLED's LED count to the new value (Config → LED Preferences).
-2. Keep `bottom × leds_per_zone ≤ new pixel count`; the agent stretches the
-   bottom edge over the pixels it sends. 140 LEDs → `bottom = 20,
-   leds_per_zone = 7`, or `bottom = 25, leds_per_zone = 5`.
+2. Keep `bottom × leds_per_zone = new pixel count`; the agent stretches the
+   bottom edge over the pixels it sends. Examples: 84 → `bottom 14 × 6`
+   (the cabinet strip after cutting 66 LEDs), 120 → `bottom 20 × 6`.
 3. Restart only that instance: `agent stop -c <config>; agent start -c <config>`.
 
 ### Reversing the direction
