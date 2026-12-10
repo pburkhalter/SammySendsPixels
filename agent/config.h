@@ -44,6 +44,8 @@ typedef struct {
     int leds_per_zone;
     int scale_width, scale_height;
     double depth; /* sampling depth as a fraction of image width/height */
+    char topology_mode[16]; /* "sides" (default) or "average" */
+    char region[64];        /* "x,y,w,h" as image fractions, for average */
 
     /* [color] */
     double gamma, brightness, saturation;

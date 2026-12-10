@@ -16,7 +16,8 @@
 # Set [output] host to your controller's IP first.
 # Ambilight agent — configuration (TOML)
 # On the TV: /opt/ambilight/config.toml (installed by scripts/deploy.sh)
-# Adjust for commissioning: [output] host, and [topology] if needed.
+# Adjust for commissioning: [output] host, and [topology]
+# mode = "sides"   # or "average": mean of the picture (optionally region = "x,y,w,h") if needed.
 
 [agent]
 fps = 10                  # capture rate; the TV manages at most ~12 fps (docs/measurements.md)

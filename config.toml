@@ -1,5 +1,6 @@
 # Generic configuration template. Copy it, set [output] host, and adjust
-# [topology] to your strip. Ready-made profiles live in configs/ — e.g.
+# [topology]
+# mode = "sides"   # or "average": mean of the picture (optionally region = "x,y,w,h") to your strip. Ready-made profiles live in configs/ — e.g.
 #   configs/govee-h6199-65.toml   Govee H6199 (55-65"), RGBIC, 38 pixels
 #   CONFIG=configs/govee-h6199-65.toml TV=root@<tv-ip> scripts/deploy.sh
 #

@@ -138,6 +138,27 @@ void zones_sample(const amb_layout *l, const amb_image *img, double *out)
     }
 }
 
+void image_mean_rect(const amb_image *img, double fx0, double fy0, double fx1, double fy1,
+                     double out[3])
+{
+    int x0 = (int)(fx0 * img->w), x1 = (int)(fx1 * img->w);
+    int y0 = (int)(fy0 * img->h), y1 = (int)(fy1 * img->h);
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > img->w) x1 = img->w;
+    if (y1 > img->h) y1 = img->h;
+    double acc[3] = {0, 0, 0};
+    long cnt = 0;
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++) {
+            const uint8_t *p = img->px + ((size_t)y * img->w + x) * 3;
+            acc[0] += p[0]; acc[1] += p[1]; acc[2] += p[2];
+            cnt++;
+        }
+    for (int k = 0; k < 3; k++)
+        out[k] = cnt ? acc[k] / (double)cnt : 0.0;
+}
+
 double image_mean_luma(const amb_image *img)
 {
     size_t n = (size_t)img->w * img->h;

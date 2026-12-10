@@ -179,3 +179,19 @@ share_file = "/tmp/ambilight/frame.bin"
 Each reader keeps its own topology, smoothing and output, but costs ~1 % CPU and
 runs at the master's frame rate (~10 fps). The buffer is a small mmap'd file in
 tmpfs (`/tmp`): 16-byte header (magic, w, h, counter) plus `w*h*3` RGB bytes.
+
+### One colour for a whole strip (average / region)
+
+Not every strip should mirror an edge. `topology.mode = "average"` sends the mean
+colour of the picture to all pixels of that strip:
+
+```toml
+[topology]
+mode = "average"          # instead of the default "sides"
+# region = "0,0,1,1"      # optional x,y,w,h as image fractions (default: whole image)
+leds_per_zone = 84        # one zone -> 84 pixels, all the same colour
+```
+
+The cabinet strip runs that way (whole-image average, 1 zone × 84 pixels), which
+looks calmer than an edge and never flickers between left and right. Any
+rectangle works, e.g. `region = "0.25,0.25,0.5,0.5"` for the centre half.

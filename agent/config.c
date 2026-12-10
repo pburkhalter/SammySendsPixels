@@ -48,6 +48,8 @@ void config_defaults(amb_config *c)
     c->scale_width = 96;
     c->scale_height = 54;
     c->depth = 0.12;
+    snprintf(c->topology_mode, sizeof(c->topology_mode), "sides");
+    c->region[0] = 0;
 
     c->gamma = 2.2;
     c->brightness = 1.0;
@@ -69,6 +71,8 @@ void config_defaults(amb_config *c)
 
 int config_zone_count(const amb_config *c)
 {
+    if (!strcmp(c->topology_mode, "average"))
+        return 1;
     int sides[4] = {c->left, c->top, c->right, c->bottom};
     int n = c->left + c->top + c->right + c->bottom;
     /* Corner i lies between side i and side i+1 (clockwise from the left). */
@@ -147,6 +151,8 @@ static const field fields[] = {
     F("topology", "scale_width", T_INT, scale_width),
     F("topology", "scale_height", T_INT, scale_height),
     F("topology", "depth", T_DBL, depth),
+    F("topology", "mode", T_STR, topology_mode),
+    F("topology", "region", T_STR, region),
     F("color", "gamma", T_DBL, gamma),
     F("color", "brightness", T_DBL, brightness),
     F("color", "saturation", T_DBL, saturation),
@@ -312,6 +318,8 @@ int config_validate(const amb_config *c, char *err, size_t errlen)
               c->scale_height <= c->height,
           "topology.scale_width/height invalid");
     CHECK(c->depth > 0 && c->depth <= 0.5, "topology.depth must be in (0, 0.5]");
+    CHECK(!strcmp(c->topology_mode, "sides") || !strcmp(c->topology_mode, "average"),
+          "topology.mode must be \"sides\" or \"average\"");
     CHECK(c->gamma >= 0.1 && c->gamma <= 5, "color.gamma outside 0.1..5");
     CHECK(c->brightness >= 0 && c->brightness <= 1, "color.brightness outside 0..1");
     CHECK(c->saturation >= 0 && c->saturation <= 3, "color.saturation outside 0..3");

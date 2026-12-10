@@ -32,6 +32,9 @@ void layout_free(amb_layout *l);
 
 /* Mean per zone (RGB 0..255, unrounded) into out[count*3]. */
 void zones_sample(const amb_layout *l, const amb_image *img, double *out);
+/* Mean RGB of a rectangle given as image fractions (0..1). */
+void image_mean_rect(const amb_image *img, double fx0, double fy0, double fx1, double fy1,
+                     double out[3]);
 /* Mean luma (BT.601) of the image. */
 double image_mean_luma(const amb_image *img);
 

@@ -38,6 +38,7 @@ standby_after_failures = 3  # then LEDs off and pause (TV standby)
 # host_image = "test-image.ppm"  # host build only: image or directory
 
 [topology]
+# mode = "sides"   # or "average": mean of the picture (optionally region = "x,y,w,h")
 # Govee H6199 (55-65"): four ready-made segments — left 70 cm, top 1.2 m,
 # right 70 cm, bottom 1.2 m = 21 + 36 + 21 + 36 LEDs at 30 LEDs/m = 114.
 # 3 LEDs per IC → 7 + 12 + 7 + 12 = 38 zones.

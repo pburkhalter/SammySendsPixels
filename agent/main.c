@@ -292,6 +292,16 @@ int main(int argc, char **argv)
     amb_color color;
     amb_image scaled = {cfg.scale_width, cfg.scale_height,
                         malloc((size_t)cfg.scale_width * cfg.scale_height * 3)};
+    int average_mode = !strcmp(cfg.topology_mode, "average");
+    double rx0 = 0, ry0 = 0, rx1 = 1, ry1 = 1;
+    if (average_mode && cfg.region[0]) {
+        double a, b, w2, h2;
+        if (sscanf(cfg.region, "%lf,%lf,%lf,%lf", &a, &b, &w2, &h2) == 4) {
+            rx0 = a; ry0 = b; rx1 = a + w2; ry1 = b + h2;
+        } else {
+            log_msg(LOG_WARN, "topology.region: expected \"x,y,w,h\", using the whole image");
+        }
+    }
     int share_reader = !strcmp(cfg.method, "shared");
     int share_fd = -1;
     if (share_reader) {
@@ -310,7 +320,8 @@ int main(int argc, char **argv)
     double *target = malloc(sizeof(double) * zones * 3);
     uint8_t *zcol = malloc((size_t)zones * 3);
     if (!scaled.px || !raw || !target || !zcol || (!share_reader && capture_open(&cap, &cfg)) ||
-        output_open(&out, &cfg) || layout_build(&cfg, scaled.w, scaled.h, &layout) ||
+        output_open(&out, &cfg) ||
+        (!average_mode && layout_build(&cfg, scaled.w, scaled.h, &layout)) ||
         color_init(&color, &cfg, zones)) {
         log_msg(LOG_ERROR, "initialization failed");
         return 1;
@@ -386,7 +397,11 @@ int main(int argc, char **argv)
                 if (share_fd >= 0)
                     share_writer_put(share_fd, scaled.px, scaled.w, scaled.h);
             }
-            zones_sample(&layout, &scaled, raw);
+            if (average_mode) {
+                image_mean_rect(&scaled, rx0, ry0, rx1, ry1, raw);
+            } else {
+                zones_sample(&layout, &scaled, raw);
+            }
             int black = color_target(&color, raw, image_mean_luma(&scaled), target);
             double t_proc = now_ms();
             if (!snapshot && !httpctl_hold())
@@ -408,7 +423,8 @@ int main(int argc, char **argv)
                 snprintf(p, sizeof(p), "%s/scaled.ppm", snapshot);
                 image_write_ppm(&scaled, p);
                 snprintf(p, sizeof(p), "%s/zones.ppm", snapshot);
-                render_preview(&scaled, &layout, zcol, p);
+                if (!average_mode)
+                    render_preview(&scaled, &layout, zcol, p);
                 printf("snapshot: frame %dx%d, capture %.0f ms (decode %.1f ms), "
                        "process %.1f ms, mean_luma %.1f\n",
                        frame.w, frame.h, t_cap - t0, cap.decode_ms, t_proc - t_cap,
