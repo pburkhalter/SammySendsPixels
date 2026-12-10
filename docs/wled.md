@@ -220,3 +220,14 @@ as a **gain** (0..3): 1 = unchanged, >1 multiplies after saturation and clips at
 255. The cabinet runs 1.8 (its ABL still has headroom), the frame 1.3 (the 12 V/2 A
 supply is the limit there). Lower gamma (1.3–1.5) lifts midtones instead of
 clipping highlights — pick one, both at once washes the colours out.
+
+### Gain without clipping artefacts
+
+`color.brightness` multiplies after saturation; a channel may then exceed 255.
+Clipping each channel separately bleaches the colour (a saturated red becomes
+pink-white). Instead the agent applies a **hue-preserving soft clip**: if the
+largest channel of a zone exceeds 255, all three are scaled by `255/max`, so the
+hue stays exact and only the brightness gives way.
+
+Measured example (raw × 1.8 = 437/229/230): hard clip gives (255/229/230) — washed
+out; the soft clip gives (255/133/134) — the same red, a little darker.

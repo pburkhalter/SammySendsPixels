@@ -230,14 +230,25 @@ int color_target(amb_color *cs, const double *raw, double luma, double *target)
     for (int z = 0; z < cs->count; z++) {
         const double *p = raw + z * 3;
         double l = 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
-        for (int k = 0; k < 3; k++) {
-            double v = 0.0;
-            if (!black) {
-                v = (l + (p[k] - l) * cs->saturation) * cs->brightness;
-                v = v < 0 ? 0 : v > 255 ? 255 : v;
+        double v[3] = {0, 0, 0};
+        if (!black) {
+            for (int k = 0; k < 3; k++) {
+                v[k] = (l + (p[k] - l) * cs->saturation) * cs->brightness;
+                v[k] = v[k] < 0 ? 0 : v[k];
             }
-            target[z * 3 + k] = v;
+            /* Hue-preserving soft clip: if the gain pushes a channel over 255,
+               scale the whole zone down instead of clipping each channel
+               separately (that would bleach the colour towards white). */
+            double m = v[0] > v[1] ? v[0] : v[1];
+            if (v[2] > m)
+                m = v[2];
+            if (m > 255.0) {
+                double s = 255.0 / m;
+                v[0] *= s; v[1] *= s; v[2] *= s;
+            }
         }
+        for (int k = 0; k < 3; k++)
+            target[z * 3 + k] = v[k];
     }
     return black;
 }
