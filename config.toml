@@ -63,3 +63,10 @@ host = "192.168.1.50"    # -> IP of your WLED controller
 port = 4048
 rate_hz = 50              # send rate; blends between capture frames
 destination_id = 1        # DDP destination "default output device"
+
+[control]
+# Small HTTP control interface for Home Assistant: POST /mode {"mode":"scene"}
+# pauses the stream (HA colours win), {"mode":"ambilight"} resumes it.
+# GET /status returns the current mode. port = 0 disables it.
+port = 0
+bind = "0.0.0.0"

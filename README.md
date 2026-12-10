@@ -51,6 +51,22 @@ ssh root@<tv-ip> /opt/ambilight/agent health
 ```
 
 For autostart at boot, the command `/opt/ambilight/agent start` is all you need.
+
+### HTTP control (Home Assistant)
+
+With `[control] port = 8777` the agent answers on the LAN:
+
+```sh
+curl http://<tv-ip>:8777/status                     # {"state":"running","paused":0,"host":"..."}
+curl -X POST http://<tv-ip>:8777/mode -d '{"mode":"scene"}'      # pause: HA colours win
+curl -X POST http://<tv-ip>:8777/mode -d '{"mode":"ambilight"}'  # resume the stream
+```
+
+WLED only shows realtime data while its LEDs are on, and incoming DDP wins over
+every Home Assistant colour. Pausing the stream lets HA scenes take over; the
+`/status` endpoint is what a `rest` sensor polls for a template switch.
+Second instance for a second strip: `agent start -c /opt/ambilight/schrank.toml`
+(own pid/status/log files and its own `[control] port`).
 Removal: `TV=root@<tv-ip> scripts/uninstall.sh`.
 
 WLED settings: [docs/wled.md](docs/wled.md).

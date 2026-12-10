@@ -59,6 +59,8 @@ void config_defaults(amb_config *c)
     snprintf(c->driver, sizeof(c->driver), "ddp");
     snprintf(c->host, sizeof(c->host), "127.0.0.1");
     c->port = 4048;
+    c->ctl_port = 0;
+    snprintf(c->ctl_bind, sizeof(c->ctl_bind), "0.0.0.0");
     c->rate_hz = 50.0;
     c->destination_id = 1;
 }
@@ -153,6 +155,8 @@ static const field fields[] = {
     F("output", "port", T_INT, port),
     F("output", "rate_hz", T_DBL, rate_hz),
     F("output", "destination_id", T_INT, destination_id),
+    F("control", "port", T_INT, ctl_port),
+    F("control", "bind", T_STR, ctl_bind),
 };
 
 static int parse_string(const char *v, char *out, size_t outlen)
@@ -312,6 +316,7 @@ int config_validate(const amb_config *c, char *err, size_t errlen)
     CHECK(!strcmp(c->driver, "ddp") || !strcmp(c->driver, "mock"),
           "output.driver must be \"ddp\" or \"mock\"");
     CHECK(c->port > 0 && c->port < 65536, "output.port invalid");
+    CHECK(c->ctl_port >= 0 && c->ctl_port < 65536, "control.port invalid");
     CHECK(c->rate_hz >= c->fps && c->rate_hz <= 200,
           "output.rate_hz must be in [agent.fps, 200]");
     CHECK(c->destination_id >= 0 && c->destination_id <= 255, "output.destination_id 0..255");

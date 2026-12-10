@@ -15,6 +15,8 @@ typedef struct {
     int idle_after_s;  /* black-image duration before the idle rate */
     int stats_interval_s;
     char log_level[16];
+    int ctl_port;  /* HTTP control port (0 = disabled) */
+    char ctl_bind[16];
     char status_file[AMB_STR];
     char pid_file[AMB_STR];
     char log_file[AMB_STR]; /* log in daemon mode (start) */

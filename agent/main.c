@@ -6,6 +6,7 @@
 #include "log.h"
 #include "output.h"
 #include "sender.h"
+#include "httpctl.h"
 #include "timeutil.h"
 #include "zones.h"
 
@@ -306,6 +307,9 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    if (!snapshot)
+        httpctl_start(&cfg, &snd);
+
     log_msg(LOG_INFO,
             "ambilight-agent %s: %d zones × %d LEDs, %s → %s %s:%d, capture up to %.1f fps, "
             "sending at %.0f Hz, smoothing %.0f ms",
@@ -361,7 +365,7 @@ int main(int argc, char **argv)
             zones_sample(&layout, &scaled, raw);
             int black = color_target(&color, raw, image_mean_luma(&scaled), target);
             double t_proc = now_ms();
-            if (!snapshot)
+            if (!snapshot && !httpctl_hold())
                 sender_update(&snd, target, t0);
 
             st.frames++;
