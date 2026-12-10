@@ -63,7 +63,7 @@ scale_height = 54
 depth = 0.12              # sampling depth from the image edge (fraction of width/height)
 
 [color]
-gamma = 1.5               # lifts dark scenes (2.2 was too dark)
+gamma = 2.2               # base of the hybrid curve
 gamma_mode = "hybrid"       # shadows linear, highlights photographic
 gamma_linear = 0.6
 brightness = 2.2          # gain; soft clip keeps the hue, ABL still has headroom
