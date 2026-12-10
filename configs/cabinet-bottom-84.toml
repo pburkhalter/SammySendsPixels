@@ -63,7 +63,7 @@ scale_height = 54
 depth = 0.12              # sampling depth from the image edge (fraction of width/height)
 
 [color]
-gamma = 2.2               # standard gamma (1.8 was brighter but less neutral)
+gamma = 1.5               # lifts dark scenes (2.2 was too dark)
 brightness = 1.8          # gain (this strip still has power headroom)
 saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
 smoothing_ms = 200
