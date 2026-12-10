@@ -212,8 +212,17 @@ int color_init(amb_color *cs, const amb_config *c, int count)
     cs->smoothing_ms = c->smoothing_ms;
     cs->black_threshold = c->black_threshold;
     cs->black_frames = c->black_frames;
-    for (int i = 0; i < 256; i++)
-        cs->lut[i] = color_gamma(i, c->gamma);
+    for (int i = 0; i < 256; i++) {
+        double x = i / 255.0;
+        if (!strcmp(c->gamma_mode, "hybrid")) {
+            /* Shadows linear (dark scenes stay visible), highlights on the
+               power curve (no washing out). */
+            double y = c->gamma_linear * x + (1.0 - c->gamma_linear) * pow(x, c->gamma);
+            cs->lut[i] = (uint8_t)lround(255.0 * (y < 0 ? 0 : y > 1 ? 1 : y));
+        } else {
+            cs->lut[i] = color_gamma(i, c->gamma);
+        }
+    }
     return 0;
 }
 

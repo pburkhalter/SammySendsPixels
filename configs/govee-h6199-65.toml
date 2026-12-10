@@ -66,6 +66,8 @@ depth = 0.12              # sampling depth from the image edge (fraction of widt
 
 [color]
 gamma = 1.5               # lifts mid-tones (2.2 crushed dark scenes)
+gamma_mode = "hybrid"       # shadows linear, highlights photographic
+gamma_linear = 0.6
 brightness = 1.3          # gain: video edges are 100-180, a solid colour is 255
 saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
 smoothing_ms = 100        # blending time constant in ms (0 = no smoothing)

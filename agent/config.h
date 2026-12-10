@@ -50,6 +50,8 @@ typedef struct {
 
     /* [color] */
     double gamma, brightness, saturation;
+    char gamma_mode[16];   /* "power" (default) or "hybrid" */
+    double gamma_linear;   /* hybrid: weight of the linear part, 0..1 */
     double smoothing_ms; /* smoothing time constant, 0 = off */
     double black_threshold; /* mean luma 0..255 */
     int black_frames;

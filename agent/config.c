@@ -53,6 +53,8 @@ void config_defaults(amb_config *c)
     c->columns = 0;
 
     c->gamma = 2.2;
+    snprintf(c->gamma_mode, sizeof(c->gamma_mode), "power");
+    c->gamma_linear = 0.6;
     c->brightness = 1.0;
     c->saturation = 1.0;
     c->smoothing_ms = 100.0;
@@ -158,6 +160,8 @@ static const field fields[] = {
     F("topology", "columns", T_INT, columns),
     F("topology", "region", T_STR, region),
     F("color", "gamma", T_DBL, gamma),
+    F("color", "gamma_mode", T_STR, gamma_mode),
+    F("color", "gamma_linear", T_DBL, gamma_linear),
     F("color", "brightness", T_DBL, brightness),
     F("color", "saturation", T_DBL, saturation),
     F("color", "smoothing_ms", T_DBL, smoothing_ms),
@@ -328,6 +332,10 @@ int config_validate(const amb_config *c, char *err, size_t errlen)
     if (!strcmp(c->topology_mode, "columns"))
         CHECK(c->columns >= 1 && c->columns <= 480, "topology.columns must be 1..480");
     CHECK(c->gamma >= 0.1 && c->gamma <= 5, "color.gamma outside 0.1..5");
+    CHECK(!strcmp(c->gamma_mode, "power") || !strcmp(c->gamma_mode, "hybrid"),
+          "color.gamma_mode must be \"power\" or \"hybrid\"");
+    CHECK(c->gamma_linear >= 0 && c->gamma_linear <= 1,
+          "color.gamma_linear outside 0..1 (hybrid only)");
     CHECK(c->brightness >= 0 && c->brightness <= 3, "color.brightness outside 0..3");
     CHECK(c->saturation >= 0 && c->saturation <= 3, "color.saturation outside 0..3");
     CHECK(c->smoothing_ms >= 0 && c->smoothing_ms <= 5000,

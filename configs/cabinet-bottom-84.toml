@@ -64,6 +64,8 @@ depth = 0.12              # sampling depth from the image edge (fraction of widt
 
 [color]
 gamma = 1.5               # lifts dark scenes (2.2 was too dark)
+gamma_mode = "hybrid"       # shadows linear, highlights photographic
+gamma_linear = 0.6
 brightness = 1.8          # gain (this strip still has power headroom)
 saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
 smoothing_ms = 200

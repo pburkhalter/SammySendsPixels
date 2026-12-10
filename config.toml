@@ -52,6 +52,8 @@ depth = 0.12              # sampling depth from the image edge (fraction of widt
 
 [color]
 gamma = 2.2               # disable gamma correction in WLED (otherwise twice)
+gamma_mode = "hybrid"       # shadows linear, highlights photographic
+gamma_linear = 0.6
 brightness = 1.0          # 0..3: 1 = unchanged, >1 boosts and clips (video edges are
                           # usually 100-180, a solid colour is 255)
 saturation = 1.0          # 1.0 = unchanged

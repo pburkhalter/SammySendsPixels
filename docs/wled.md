@@ -256,3 +256,22 @@ light behind the TV looks dark with it, because video edges rarely reach 255.
 γ 1.5 lifts the mid-tones without touching the endpoints; γ 1.0 is brightest but
 flat. `color.brightness` (gain) multiplies instead, which clips highlights —
 gamma does not clip.
+
+### The hybrid gamma curve
+
+`color.gamma_mode = "hybrid"` blends the linear curve with the power curve:
+
+```
+out = 255 · ( w·x + (1-w)·x^gamma )      x = v/255, w = color.gamma_linear
+```
+
+With `gamma = 2.2` and `w = 0.6` the shadows stay almost linear (dark scenes are
+visible) while the highlights keep the photographic curve (nothing washes out):
+
+| in | hybrid (2.2/0.6) | γ 1.5 | γ 2.2 |
+|---|---|---|---|
+| 40 | **26** | 16 | 4 |
+| 128 | **99** | 91 | 56 |
+| 192 | **170** | 167 | 137 |
+
+Both strips run that curve.
