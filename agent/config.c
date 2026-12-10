@@ -61,6 +61,7 @@ void config_defaults(amb_config *c)
     c->port = 4048;
     c->ctl_port = 0;
     snprintf(c->ctl_bind, sizeof(c->ctl_bind), "0.0.0.0");
+    c->ctl_token[0] = 0;
     c->rate_hz = 50.0;
     c->destination_id = 1;
 }
@@ -157,6 +158,7 @@ static const field fields[] = {
     F("output", "destination_id", T_INT, destination_id),
     F("control", "port", T_INT, ctl_port),
     F("control", "bind", T_STR, ctl_bind),
+    F("control", "token", T_STR, ctl_token),
 };
 
 static int parse_string(const char *v, char *out, size_t outlen)

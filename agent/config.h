@@ -17,6 +17,7 @@ typedef struct {
     char log_level[16];
     int ctl_port;  /* HTTP control port (0 = disabled) */
     char ctl_bind[16];
+    char ctl_token[64]; /* optional: required in the X-Amb-Token header */
     char status_file[AMB_STR];
     char pid_file[AMB_STR];
     char log_file[AMB_STR]; /* log in daemon mode (start) */

@@ -62,6 +62,10 @@ curl -X POST http://<tv-ip>:8777/mode -d '{"mode":"scene"}'      # pause: HA col
 curl -X POST http://<tv-ip>:8777/mode -d '{"mode":"ambilight"}'  # resume the stream
 ```
 
+With `[control] token = "<hex>"` every request must carry `X-Amb-Token: <hex>`
+(otherwise 401). The agent speaks plain HTTP on the LAN; a TLS stack is out of
+scope for a static C binary, so the token plus a trusted network is the model.
+
 WLED only shows realtime data while its LEDs are on, and incoming DDP wins over
 every Home Assistant colour. Pausing the stream lets HA scenes take over; the
 `/status` endpoint is what a `rest` sensor polls for a template switch.

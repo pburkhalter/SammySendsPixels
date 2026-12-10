@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -35,6 +36,35 @@ static void reply(int fd, int code, const char *body)
     if (n > 0)
         (void)!write(fd, hdr, (size_t)n);
     (void)!write(fd, body, strlen(body));
+}
+
+/* Case-insensitive substring search (strcasestr is not in C11). */
+static const char *icontains(const char *hay, const char *needle)
+{
+    size_t n = strlen(needle);
+    for (const char *p = hay; *p; p++) {
+        size_t i = 0;
+        while (i < n && p[i] && tolower((unsigned char)p[i]) == tolower((unsigned char)needle[i]))
+            i++;
+        if (i == n)
+            return p;
+    }
+    return NULL;
+}
+
+/* With [control] token set, every request must carry X-Amb-Token: <token>. */
+static int authorized(const amb_config *c, const char *req)
+{
+    if (!c->ctl_token[0])
+        return 1;
+    const char *h = icontains(req, "x-amb-token:");
+    if (!h)
+        return 0;
+    h += strlen("x-amb-token:");
+    while (*h == ' ' || *h == '\t')
+        h++;
+    size_t n = strlen(c->ctl_token);
+    return strncmp(h, c->ctl_token, n) == 0;
 }
 
 static int has(const char *hay, const char *needle)
@@ -118,7 +148,11 @@ static void *serve(void *arg)
             char method[8] = "", path[160] = "";
             sscanf(buf, "%7s %159s", method, path);
             char *hdr_end = strstr(buf, "\r\n\r\n");
-            handle(ctx, c, method, path, hdr_end ? hdr_end + 4 : "");
+            if (!authorized(ctx->cfg, buf)) {
+                reply(c, 401, "{\"error\":\"unauthorized\"}\n");
+            } else {
+                handle(ctx, c, method, path, hdr_end ? hdr_end + 4 : "");
+            }
         }
         close(c);
     }
