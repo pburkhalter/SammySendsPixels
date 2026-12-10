@@ -9,8 +9,8 @@
 #     36 LEDs) give 7/12/7/12 zones = 38.
 #   * WLED master brightness 255 (the default 128 halves everything) and the
 #     automatic brightness limiter at 2000 mA for the 12 V/2 A supply.
-#   * gamma 1.8 / saturation 1.0 looked right; 2.2 was too dark and 1.2 too
-#     saturated.
+#   * gamma 2.2 / saturation 1.0 is the neutral default; 1.8-1.2 brightened the
+#     mid-tones at the cost of a flatter look (tried 2026-12-10).
 #
 # Install:  CONFIG=configs/govee-h6199-65.toml TV=root@<tv-ip> scripts/deploy.sh
 # Set [output] host to your controller's IP first.
@@ -64,7 +64,7 @@ scale_height = 54
 depth = 0.12              # sampling depth from the image edge (fraction of width/height)
 
 [color]
-gamma = 1.8               # 2.2 dimmed mid-tones too much; disable gamma in WLED
+gamma = 2.2               # standard gamma (1.8 was brighter but less neutral)
 brightness = 1.0          # 0..1 (additional brightness limit in WLED)
 saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
 smoothing_ms = 100        # blending time constant in ms (0 = no smoothing)
