@@ -48,8 +48,9 @@ bottom = 14
 corner_zones = 0          # zones per corner (only between two populated sides)
 start = "bottom-left"     # verified on the Q60R (2026-12-07): left red, top green,
                           # right blue, bottom yellow with exactly these zone counts
-direction = "cw"          # cw = clockwise, ccw = counter-clockwise
-leds_per_zone = 1        # H6199 is RGBIC: one WS2811 IC drives 3 LEDs and
+direction = "ccw"         # use "cw" if the strip runs the other way round
+leds_per_zone = 6        # 14 zones x 6 = 84 pixels (bottom edge only)
+1        # H6199 is RGBIC: one WS2811 IC drives 3 LEDs and
                          # consumes one pixel, so the 114-LED strip needs 38
                          # pixels — set WLED's LED count to 38 as well.
 scale_width = 96          # working resolution for sampling
