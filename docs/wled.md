@@ -139,3 +139,22 @@ A **second agent instance** mirrors the bottom TV edge onto the strip:
 
 `topology.direction = "ccw"` (or `start = "bottom-right"`) flips the order; no
 rebuild, just the config and a restart. Same for the TV frame.
+
+### A third strip on the same controller (two outputs)
+
+A GL-C-310WL drives two outputs (GPIO16, GPIO2). WLED addresses them as one
+pixel space: output 1 first, then output 2. To feed the second output without
+touching the first strip, give the extra agent instance a **DDP pixel offset**:
+
+```toml
+# /opt/ambilight/lowboard.toml
+[output]
+host = "192.168.0.32"   # same controller as the TV frame
+offset = 38             # pixels 0..37 belong to the frame, ours start at 38
+```
+
+In WLED (Config → LED Preferences) add the second output with its own length,
+so the total count is `38 + N`. Then `bottom`/`leds_per_zone` in that config
+describe the new strip only (`bottom × leds_per_zone = N`).
+
+The TV agent keeps `offset = 0`; only the extra instance carries the offset.

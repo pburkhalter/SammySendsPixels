@@ -56,6 +56,7 @@ typedef struct {
     int port;
     double rate_hz; /* send rate (blending between capture frames) */
     int destination_id;
+    int offset; /* DDP pixel offset: lets a second strip share one controller */
 } amb_config;
 
 void config_defaults(amb_config *c);

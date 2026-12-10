@@ -64,6 +64,7 @@ void config_defaults(amb_config *c)
     c->ctl_token[0] = 0;
     c->rate_hz = 50.0;
     c->destination_id = 1;
+    c->offset = 0;
 }
 
 int config_zone_count(const amb_config *c)
@@ -156,6 +157,7 @@ static const field fields[] = {
     F("output", "port", T_INT, port),
     F("output", "rate_hz", T_DBL, rate_hz),
     F("output", "destination_id", T_INT, destination_id),
+    F("output", "offset", T_INT, offset),
     F("control", "port", T_INT, ctl_port),
     F("control", "bind", T_STR, ctl_bind),
     F("control", "token", T_STR, ctl_token),
@@ -319,6 +321,7 @@ int config_validate(const amb_config *c, char *err, size_t errlen)
           "output.driver must be \"ddp\" or \"mock\"");
     CHECK(c->port > 0 && c->port < 65536, "output.port invalid");
     CHECK(c->ctl_port >= 0 && c->ctl_port < 65536, "control.port invalid");
+    CHECK(c->offset >= 0, "output.offset invalid");
     CHECK(c->rate_hz >= c->fps && c->rate_hz <= 200,
           "output.rate_hz must be in [agent.fps, 200]");
     CHECK(c->destination_id >= 0 && c->destination_id <= 255, "output.destination_id 0..255");

@@ -29,6 +29,7 @@ struct amb_output {
     int fd;
     uint8_t seq;
     uint8_t dest;
+    uint32_t offset; /* DDP byte offset (pixels * 3) */
     int group;          /* LEDs per zone (mock log) */
     double last_log_ms; /* mock: time of the last log line */
     unsigned long sent, errors;

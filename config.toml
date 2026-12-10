@@ -70,3 +70,5 @@ destination_id = 1        # DDP destination "default output device"
 # GET /status returns the current mode. port = 0 disables it.
 port = 0
 bind = "0.0.0.0"
+
+# [output] offset = 0   # DDP pixel offset, for a second strip on one controller

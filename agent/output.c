@@ -53,7 +53,7 @@ static int ddp_send(amb_output *o, const uint8_t *pixels, int leds)
     }
     /* Sequence 1..15; per the spec, 0 means "not used". */
     o->seq = (uint8_t)(o->seq % 15 + 1);
-    int n = ddp_build(pkt, sizeof(pkt), o->seq, o->dest, 0, pixels, (uint16_t)(leds * 3));
+    int n = ddp_build(pkt, sizeof(pkt), o->seq, o->dest, o->offset, pixels, (uint16_t)(leds * 3));
     if (n < 0)
         return -1;
     ssize_t r = sendto(o->fd, pkt, (size_t)n, 0, (const struct sockaddr *)&o->addr,
@@ -123,6 +123,7 @@ int output_open(amb_output *o, const amb_config *c)
     o->send = ddp_send;
     o->close = ddp_close;
     o->dest = (uint8_t)c->destination_id;
+    o->offset = (uint32_t)c->offset * 3; /* pixels -> bytes */
 
     struct sockaddr_in *sa = &o->addr;
     sa->sin_family = AF_INET;
