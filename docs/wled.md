@@ -158,3 +158,24 @@ so the total count is `38 + N`. Then `bottom`/`leds_per_zone` in that config
 describe the new strip only (`bottom × leds_per_zone = N`).
 
 The TV agent keeps `offset = 0`; only the extra instance carries the offset.
+
+### Several strips from one capture (shared frame buffer)
+
+The TV's screenshot service delivers at most ~12 fps in total, no matter how many
+processes ask — two agents that each capture drop to ~6 fps. Instead, one agent
+captures and publishes the downscaled RGB frame; the others read it:
+
+```toml
+# master (the one that captures)
+[capture]
+share_file = "/tmp/ambilight/frame.bin"
+
+# every additional strip
+[capture]
+method = "shared"
+share_file = "/tmp/ambilight/frame.bin"
+```
+
+Each reader keeps its own topology, smoothing and output, but costs ~1 % CPU and
+runs at the master's frame rate (~10 fps). The buffer is a small mmap'd file in
+tmpfs (`/tmp`): 16-byte header (magic, w, h, counter) plus `w*h*3` RGB bytes.

@@ -7,6 +7,7 @@
 #include "output.h"
 #include "sender.h"
 #include "httpctl.h"
+#include "share.h"
 #include "timeutil.h"
 #include "zones.h"
 
@@ -291,11 +292,24 @@ int main(int argc, char **argv)
     amb_color color;
     amb_image scaled = {cfg.scale_width, cfg.scale_height,
                         malloc((size_t)cfg.scale_width * cfg.scale_height * 3)};
+    int share_reader = !strcmp(cfg.method, "shared");
+    int share_fd = -1;
+    if (share_reader) {
+        share_fd = share_reader_open(cfg.share_file);
+        if (share_fd < 0) {
+            log_msg(LOG_ERROR, "shared capture: cannot open %s", cfg.share_file);
+            return 1;
+        }
+    } else if (cfg.share_file[0]) {
+        share_fd = share_writer_open(cfg.share_file, cfg.scale_width, cfg.scale_height);
+        if (share_fd < 0)
+            log_msg(LOG_WARN, "shared capture: cannot create %s", cfg.share_file);
+    }
     amb_sender snd;
     double *raw = malloc(sizeof(double) * zones * 3);
     double *target = malloc(sizeof(double) * zones * 3);
     uint8_t *zcol = malloc((size_t)zones * 3);
-    if (!scaled.px || !raw || !target || !zcol || capture_open(&cap, &cfg) ||
+    if (!scaled.px || !raw || !target || !zcol || (!share_reader && capture_open(&cap, &cfg)) ||
         output_open(&out, &cfg) || layout_build(&cfg, scaled.w, scaled.h, &layout) ||
         color_init(&color, &cfg, zones)) {
         log_msg(LOG_ERROR, "initialization failed");
@@ -328,8 +342,14 @@ int main(int argc, char **argv)
 
     while (running) {
         double t0 = now_ms();
-        amb_image frame;
-        int rc = capture_frame(&cap, &frame);
+        amb_image frame = {0, 0, NULL};
+        int rc = CAP_OK;
+        if (share_reader) {
+            if (!share_reader_get(share_fd, scaled.px, &scaled.w, &scaled.h, 1200))
+                rc = CAP_ERR_EXEC;
+        } else {
+            rc = capture_frame(&cap, &frame);
+        }
         double t_cap = now_ms();
 
         if (rc != CAP_OK) {
@@ -361,7 +381,11 @@ int main(int argc, char **argv)
             failures = 0;
             backoff = cfg.backoff_min_ms;
 
-            image_downscale(&frame, &scaled);
+            if (!share_reader) {
+                image_downscale(&frame, &scaled);
+                if (share_fd >= 0)
+                    share_writer_put(share_fd, scaled.px, scaled.w, scaled.h);
+            }
             zones_sample(&layout, &scaled, raw);
             int black = color_target(&color, raw, image_mean_luma(&scaled), target);
             double t_proc = now_ms();

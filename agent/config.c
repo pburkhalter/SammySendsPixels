@@ -135,6 +135,7 @@ static const field fields[] = {
     F("capture", "backoff_max_ms", T_INT, backoff_max_ms),
     F("capture", "standby_after_failures", T_INT, standby_after_failures),
     F("capture", "host_image", T_STR, host_image),
+    F("capture", "share_file", T_STR, share_file),
     F("topology", "left", T_INT, left),
     F("topology", "top", T_INT, top),
     F("topology", "right", T_INT, right),
@@ -326,10 +327,12 @@ int config_validate(const amb_config *c, char *err, size_t errlen)
           "output.rate_hz must be in [agent.fps, 200]");
     CHECK(c->destination_id >= 0 && c->destination_id <= 255, "output.destination_id 0..255");
 #ifdef HOST
-    CHECK(!strcmp(c->method, "file"), "host build only supports capture.method = \"file\"");
+    CHECK(!strcmp(c->method, "file") || !strcmp(c->method, "shared"),
+          "host build supports capture.method = \"file\" or \"shared\"");
 #else
-    CHECK(!strcmp(c->method, "busctl") || !strcmp(c->method, "gdbus"),
-          "capture.method must be \"busctl\" or \"gdbus\"");
+    CHECK(!strcmp(c->method, "busctl") || !strcmp(c->method, "gdbus") ||
+              !strcmp(c->method, "shared"),
+          "capture.method must be \"busctl\", \"gdbus\" or \"shared\"");
 #endif
     return 0;
 }

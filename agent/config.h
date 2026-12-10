@@ -33,7 +33,8 @@ typedef struct {
     int timeout_ms;
     int backoff_min_ms, backoff_max_ms;
     int standby_after_failures;
-    char host_image[AMB_STR]; /* host build only: image or directory */
+    char host_image[AMB_STR];
+    char share_file[AMB_STR]; /* shared frame buffer (writer or reader) */ /* host build only: image or directory */
 
     /* [topology] */
     int left, top, right, bottom; /* zones per side */
