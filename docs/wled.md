@@ -93,3 +93,49 @@ Configuration only, no custom firmware (WLED ≥ 0.14):
   on the wrong side, adjust `topology.start`/`direction`.
 - **Color order**: red in the picture must light up red; otherwise adjust it in WLED.
 - **Standby**: TV off → LEDs off after 2.5 s at most.
+
+## Verified setups (2026-12)
+
+### TV frame — Govee H6199 (65") on GL-C-310WL, Ethernet
+
+| Setting | Value |
+|---|---|
+| WLED LED count | **38** (RGBIC: one IC = 3 LEDs) |
+| `topology` | left 7, top 12, right 7, bottom 12 = 38 zones |
+| `leds_per_zone` | 1 |
+| WLED master brightness | 255 — 128 halves the DDP output |
+| Transition (controller) | **5 = 0.5 s** |
+| `color.gamma` / `saturation` | 1.8 / 1.0 |
+| ABL | 2000 mA (12 V/2 A supply for the H6199) |
+
+### Cabinet — 5 m WS2812B (150 LEDs) on GL-C-310WL, Wi-Fi
+
+A **second agent instance** mirrors the bottom TV edge onto the strip:
+
+```sh
+/opt/ambilight/agent start -c /opt/ambilight/schrank.toml
+```
+
+| Setting | Value |
+|---|---|
+| WLED LED count | **150** (WS2812B: one pixel per LED) |
+| `topology` | left 0, top 0, right 0, **bottom 25** |
+| `leds_per_zone` | **6** → 150 pixels |
+| ABL | 9000 mA (5 V/15 A supply; controller max 10 A total) |
+| Realtime timeout | 100 × 100 ms = **10 s** — a weak Wi-Fi link (RSSI −73 dBm) drops single packets, and the default 2.5 s made WLED flash its idle colour |
+| Own pid/status/log files + `[control] port = 8778` | yes |
+
+`transition 5` on this controller as well, `smoothing_ms = 200` in the agent.
+
+### Shortening the strip later
+
+1. Set WLED's LED count to the new value (Config → LED Preferences).
+2. Keep `bottom × leds_per_zone ≤ new pixel count`; the agent stretches the
+   bottom edge over the pixels it sends. 140 LEDs → `bottom = 20,
+   leds_per_zone = 7`, or `bottom = 25, leds_per_zone = 5`.
+3. Restart only that instance: `agent stop -c <config>; agent start -c <config>`.
+
+### Reversing the direction
+
+`topology.direction = "ccw"` (or `start = "bottom-right"`) flips the order; no
+rebuild, just the config and a restart. Same for the TV frame.
