@@ -1,0 +1,81 @@
+# Reference configuration: a second strip that mirrors the *bottom* edge of the
+# TV picture — e.g. a WS2812B strip behind a lowboard or inside a cabinet.
+#
+# Runs as a second agent instance (own config, pid/status/log and [control] port):
+#   /opt/ambilight/agent start -c /opt/ambilight/cabinet.toml
+#
+# Typical wiring: its own WLED controller (.35 in the reference setup), or the
+# second output of the TV controller with `[output] offset = <frame pixels>`.
+# Verified on a 84-LED WS2812B strip (66 LEDs cut off): 14 zones × 6 pixels.
+# Mounted the other way round? direction = "ccw" (or start = "bottom-right").
+#
+# Install: copy to /opt/ambilight/cabinet.toml, adjust host/port, start the
+# instance, and add a switch in Home Assistant via [control] (see docs/wled.md).
+[agent]
+fps = 10                  # capture rate; the TV manages at most ~12 fps (docs/measurements.md)
+idle_fps = 2              # rate during a sustained black image (saves CPU)
+idle_after_s = 10         # ... after this many seconds of black image
+stats_interval_s = 10     # stats to the log + health status every N seconds
+log_level = "info"        # debug | info | warn | error
+status_file = "/tmp/ambilight/cabinet-status"   # health status (tmpfs)
+pid_file = "/tmp/ambilight/cabinet.pid"
+log_file = "/tmp/ambilight/cabinet.log"    # log in daemon mode (agent start)
+log_max_kb = 1024         # log (in /tmp) is cleared once it exceeds this
+
+[capture]
+method = "busctl"         # busctl (sd-bus, ~10 ms CPU/call) or gdbus (~44 ms)
+busctl = "/usr/bin/busctl"
+gdbus = "/usr/bin/gdbus"
+width = 320               # requested size; the TV actually delivers 480×270
+height = 180
+jpeg_quality = 60
+dir = "/tmp"              # tmpfs — never write frames to /opt
+file_name = "amb_frame"
+timeout_ms = 2000
+backoff_min_ms = 200      # backoff on capture errors (doubles)
+backoff_max_ms = 1000
+standby_after_failures = 3  # then LEDs off and pause (TV standby)
+# host_image = "test-image.ppm"  # host build only: image or directory
+
+[topology]
+# Govee H6199 (55-65"): four ready-made segments — left 70 cm, top 1.2 m,
+# right 70 cm, bottom 1.2 m = 21 + 36 + 21 + 36 LEDs at 30 LEDs/m = 114.
+# 3 LEDs per IC → 7 + 12 + 7 + 12 = 38 zones.
+left = 0
+top = 0
+right = 0
+bottom = 14
+corner_zones = 0          # zones per corner (only between two populated sides)
+start = "bottom-left"     # verified on the Q60R (2026-12-07): left red, top green,
+                          # right blue, bottom yellow with exactly these zone counts
+direction = "cw"          # cw = clockwise, ccw = counter-clockwise
+leds_per_zone = 1        # H6199 is RGBIC: one WS2811 IC drives 3 LEDs and
+                         # consumes one pixel, so the 114-LED strip needs 38
+                         # pixels — set WLED's LED count to 38 as well.
+scale_width = 96          # working resolution for sampling
+scale_height = 54
+depth = 0.12              # sampling depth from the image edge (fraction of width/height)
+
+[color]
+gamma = 2.2               # standard gamma (1.8 was brighter but less neutral)
+brightness = 1.0          # 0..1 (additional brightness limit in WLED)
+saturation = 1.0          # 1.0 = unchanged (1.2 looked over-saturated)
+smoothing_ms = 100        # blending time constant in ms (0 = no smoothing)
+black_threshold = 6.0     # mean luma (0..255) below which the frame counts as black
+black_frames = 3          # this many dark frames in a row → LEDs off
+
+[output]
+driver = "ddp"            # ddp = WLED controller, mock = zone colors to the log
+host = "192.168.1.51"    # -> IP of this strip's WLED controller
+port = 4048
+rate_hz = 50              # send rate; blends between capture frames
+destination_id = 1        # DDP destination "default output device"
+
+[control]
+# Small HTTP control interface for Home Assistant: POST /mode {"mode":"scene"}
+# pauses the stream (HA colours win), {"mode":"ambilight"} resumes it.
+# GET /status returns the current mode. port = 0 disables it.
+port = 8778
+bind = "0.0.0.0"
+
+# [output] offset = 0   # DDP pixel offset, for a second strip on one controller
