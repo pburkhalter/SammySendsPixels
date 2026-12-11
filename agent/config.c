@@ -67,6 +67,9 @@ void config_defaults(amb_config *c)
     c->ctl_port = 0;
     snprintf(c->ctl_bind, sizeof(c->ctl_bind), "0.0.0.0");
     c->ctl_token[0] = 0;
+    c->strip_count = 1;
+    for (int i = 0; i < AMB_MAX_STRIPS; i++)
+        c->strip[i].enabled = 0;
     c->rate_hz = 50.0;
     c->destination_id = 1;
     c->offset = 0;
@@ -144,7 +147,6 @@ static const field fields[] = {
     F("capture", "backoff_max_ms", T_INT, backoff_max_ms),
     F("capture", "standby_after_failures", T_INT, standby_after_failures),
     F("capture", "host_image", T_STR, host_image),
-    F("capture", "share_file", T_STR, share_file),
     F("topology", "left", T_INT, left),
     F("topology", "top", T_INT, top),
     F("topology", "right", T_INT, right),
@@ -176,6 +178,44 @@ static const field fields[] = {
     F("control", "port", T_INT, ctl_port),
     F("control", "bind", T_STR, ctl_bind),
     F("control", "token", T_STR, ctl_token),
+};
+
+/* Per-strip keys for [strip2]..[strip4] (same names as the flat sections). */
+typedef struct {
+    const char *key;
+    int type;
+    size_t off;
+    size_t size;
+} strip_field;
+
+static const strip_field strip_fields[] = {
+    {"host", T_STR, offsetof(amb_strip, host), AMB_STR},
+    {"port", T_INT, offsetof(amb_strip, port), 0},
+    {"offset", T_INT, offsetof(amb_strip, offset), 0},
+    {"destination_id", T_INT, offsetof(amb_strip, destination_id), 0},
+    {"rate_hz", T_DBL, offsetof(amb_strip, rate_hz), 0},
+    {"left", T_INT, offsetof(amb_strip, left), 0},
+    {"top", T_INT, offsetof(amb_strip, top), 0},
+    {"right", T_INT, offsetof(amb_strip, right), 0},
+    {"bottom", T_INT, offsetof(amb_strip, bottom), 0},
+    {"corner_zones", T_INT, offsetof(amb_strip, corner_zones), 0},
+    {"mode", T_STR, offsetof(amb_strip, topology_mode), 16},
+    {"columns", T_INT, offsetof(amb_strip, columns), 0},
+    {"region", T_STR, offsetof(amb_strip, region), 64},
+    {"start", T_CORNER, offsetof(amb_strip, start), 0},
+    {"direction", T_DIR, offsetof(amb_strip, clockwise), 0},
+    {"leds_per_zone", T_INT, offsetof(amb_strip, leds_per_zone), 0},
+    {"scale_width", T_INT, offsetof(amb_strip, scale_width), 0},
+    {"scale_height", T_INT, offsetof(amb_strip, scale_height), 0},
+    {"depth", T_DBL, offsetof(amb_strip, depth), 0},
+    {"gamma", T_DBL, offsetof(amb_strip, gamma), 0},
+    {"gamma_mode", T_STR, offsetof(amb_strip, gamma_mode), 16},
+    {"gamma_linear", T_DBL, offsetof(amb_strip, gamma_linear), 0},
+    {"brightness", T_DBL, offsetof(amb_strip, brightness), 0},
+    {"saturation", T_DBL, offsetof(amb_strip, saturation), 0},
+    {"smoothing_ms", T_DBL, offsetof(amb_strip, smoothing_ms), 0},
+    {"black_threshold", T_DBL, offsetof(amb_strip, black_threshold), 0},
+    {"black_frames", T_INT, offsetof(amb_strip, black_frames), 0},
 };
 
 static int parse_string(const char *v, char *out, size_t outlen)
@@ -279,6 +319,35 @@ int config_load(amb_config *c, const char *path, char *err, size_t errlen)
         }
         *eq = 0;
         char *key = trim(s), *val = trim(eq + 1);
+        /* [strip2]..[strip4]: same keys, routed into the strip array */
+        if (!strncmp(section, "strip", 5) && section[5] >= '2' && section[5] <= '9') {
+            int idx = atoi(section + 5);
+            if (idx >= 2 && idx <= AMB_MAX_STRIPS) {
+                for (size_t i = 0; i < sizeof(strip_fields) / sizeof(strip_fields[0]); i++) {
+                    if (strcmp(strip_fields[i].key, key))
+                        continue;
+                    field f2 = {.section = "", .key = key, .type = strip_fields[i].type,
+                                .off = offsetof(amb_config, strip) +
+                                       (size_t)(idx - 1) * sizeof(amb_strip) + strip_fields[i].off,
+                                .size = strip_fields[i].size};
+                    if (set_field(c, &f2, val)) {
+                        snprintf(err, errlen, "%s:%d: invalid value for [%s] %s: %s", path,
+                                 lineno, section, key, val);
+                        rc = -1;
+                        goto out;
+                    }
+                    c->strip[idx - 1].enabled = 1;
+                    if (idx > c->strip_count)
+                        c->strip_count = idx;
+                    key = NULL;
+                    break;
+                }
+                if (key)
+                    log_msg(LOG_WARN, "%s:%d: unknown key [%s] %s ignored", path, lineno,
+                            section, key);
+                continue;
+            }
+        }
         const field *f = NULL;
         for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++)
             if (!strcmp(fields[i].section, section) && !strcmp(fields[i].key, key))
@@ -295,8 +364,43 @@ int config_load(amb_config *c, const char *path, char *err, size_t errlen)
             break;
         }
     }
+out:
     fclose(fp);
     return rc;
+}
+
+/* Builds the effective configuration of strip i: strip 0 is the flat config,
+   strips 1.. take their per-strip overrides from [strip2]..[strip4]. */
+void config_strip_view(const amb_config *c, int i, amb_config *out)
+{
+    *out = *c;
+    if (i <= 0 || i >= AMB_MAX_STRIPS || !c->strip[i].enabled)
+        return;
+    const amb_strip *s = &c->strip[i];
+    snprintf(out->host, sizeof(out->host), "%s", s->host);
+    out->port = s->port;
+    out->offset = s->offset;
+    out->destination_id = s->destination_id;
+    out->rate_hz = s->rate_hz;
+    out->left = s->left; out->top = s->top; out->right = s->right; out->bottom = s->bottom;
+    out->corner_zones = s->corner_zones;
+    snprintf(out->topology_mode, sizeof(out->topology_mode), "%s", s->topology_mode);
+    out->columns = s->columns;
+    snprintf(out->region, sizeof(out->region), "%s", s->region);
+    out->start = s->start;
+    out->clockwise = s->clockwise;
+    out->leds_per_zone = s->leds_per_zone;
+    out->scale_width = s->scale_width;
+    out->scale_height = s->scale_height;
+    out->depth = s->depth;
+    out->gamma = s->gamma;
+    snprintf(out->gamma_mode, sizeof(out->gamma_mode), "%s", s->gamma_mode);
+    out->gamma_linear = s->gamma_linear;
+    out->brightness = s->brightness;
+    out->saturation = s->saturation;
+    out->smoothing_ms = s->smoothing_ms;
+    out->black_threshold = s->black_threshold;
+    out->black_frames = s->black_frames;
 }
 
 #define CHECK(cond, ...)                                                                           \
@@ -350,12 +454,11 @@ int config_validate(const amb_config *c, char *err, size_t errlen)
           "output.rate_hz must be in [agent.fps, 200]");
     CHECK(c->destination_id >= 0 && c->destination_id <= 255, "output.destination_id 0..255");
 #ifdef HOST
-    CHECK(!strcmp(c->method, "file") || !strcmp(c->method, "shared"),
+    CHECK(!strcmp(c->method, "file"),
           "host build supports capture.method = \"file\" or \"shared\"");
 #else
-    CHECK(!strcmp(c->method, "busctl") || !strcmp(c->method, "gdbus") ||
-              !strcmp(c->method, "shared"),
-          "capture.method must be \"busctl\", \"gdbus\" or \"shared\"");
+    CHECK(!strcmp(c->method, "busctl") || !strcmp(c->method, "gdbus"),
+          "capture.method must be \"busctl\" or \"gdbus\"");
 #endif
     return 0;
 }

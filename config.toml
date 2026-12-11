@@ -76,3 +76,16 @@ port = 0
 bind = "0.0.0.0"
 
 # [output] offset = 0   # DDP pixel offset, for a second strip on one controller
+#
+# More strips in the same process (one capture feeds all of them):
+#   [strip2]
+#   host = "192.168.1.51"
+#   mode = "columns"
+#   columns = 84
+#   leds_per_zone = 1
+#   gamma = 2.2
+#   gamma_mode = "hybrid"
+#   gamma_linear = 0.6
+#   brightness = 2.2
+#   smoothing_ms = 200
+#   rate_hz = 50

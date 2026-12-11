@@ -11,7 +11,7 @@ CC      ?= cc
 CFLAGS  ?= -O2 -std=c11 -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L -Wall -Wextra
 CFLAGS  += -Iagent -Ithird_party -DAMB_VERSION=\"$(VERSION)\"
 SRC     := agent/config.c agent/log.c agent/image.c agent/zones.c agent/output.c agent/capture.c \
-           agent/ctl.c agent/sender.c agent/httpctl.c agent/share.c
+           agent/ctl.c agent/sender.c agent/httpctl.c
 BUILD   := build
 PYTHON  ?= python3
 

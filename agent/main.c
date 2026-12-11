@@ -7,7 +7,6 @@
 #include "output.h"
 #include "sender.h"
 #include "httpctl.h"
-#include "share.h"
 #include "timeutil.h"
 #include "zones.h"
 
@@ -21,6 +20,20 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+
+/* One strip pipeline: own config view, layout, colour state, sender and output. */
+typedef struct {
+    amb_config cfg;
+    amb_layout layout;
+    amb_color color;
+    amb_sender sender;
+    amb_output out;
+    int zones;
+    int average_mode, columns_mode;
+    double rx0, ry0, rx1, ry1;
+    double *raw, *target;
+    uint8_t *zcol;
+} pipeline;
 
 #ifdef HOST
 #define DEFAULT_CONFIG "config.toml"
@@ -287,67 +300,63 @@ int main(int argc, char **argv)
     signal(SIGPIPE, SIG_IGN);
 
     amb_capture cap;
-    amb_output out;
-    amb_layout layout;
-    amb_color color;
     amb_image scaled = {cfg.scale_width, cfg.scale_height,
                         malloc((size_t)cfg.scale_width * cfg.scale_height * 3)};
-    int average_mode = !strcmp(cfg.topology_mode, "average");
-    int columns_mode = !strcmp(cfg.topology_mode, "columns");
-    double rx0 = 0, ry0 = 0, rx1 = 1, ry1 = 1;
-    if (average_mode && cfg.region[0]) {
-        double a, b, w2, h2;
-        if (sscanf(cfg.region, "%lf,%lf,%lf,%lf", &a, &b, &w2, &h2) == 4) {
-            rx0 = a; ry0 = b; rx1 = a + w2; ry1 = b + h2;
-        } else {
-            log_msg(LOG_WARN, "topology.region: expected \"x,y,w,h\", using the whole image");
-        }
-    }
-    int share_reader = !strcmp(cfg.method, "shared");
-    int share_fd = -1;
-    if (share_reader) {
-        share_fd = share_reader_open(cfg.share_file);
-        if (share_fd < 0) {
-            log_msg(LOG_ERROR, "shared capture: cannot open %s", cfg.share_file);
-            return 1;
-        }
-    } else if (cfg.share_file[0]) {
-        share_fd = share_writer_open(cfg.share_file, cfg.scale_width, cfg.scale_height);
-        if (share_fd < 0)
-            log_msg(LOG_WARN, "shared capture: cannot create %s", cfg.share_file);
-    }
-    amb_sender snd;
-    double *raw = malloc(sizeof(double) * zones * 3);
-    double *target = malloc(sizeof(double) * zones * 3);
-    uint8_t *zcol = malloc((size_t)zones * 3);
-    if (!scaled.px || !raw || !target || !zcol || (!share_reader && capture_open(&cap, &cfg)) ||
-        output_open(&out, &cfg) ||
-        (!average_mode && !columns_mode && layout_build(&cfg, scaled.w, scaled.h, &layout)) ||
-        color_init(&color, &cfg, zones)) {
+    int nstrips = cfg.strip_count;
+    pipeline *pl = calloc((size_t)nstrips, sizeof(pipeline));
+    if (!scaled.px || !pl || capture_open(&cap, &cfg)) {
         log_msg(LOG_ERROR, "initialization failed");
         return 1;
     }
-    if (!snapshot &&
-        sender_start(&snd, &color, &out, zones, cfg.leds_per_zone, cfg.rate_hz)) {
-        log_msg(LOG_ERROR, "cannot start sender thread");
-        return 1;
+    for (int i = 0; i < nstrips; i++) {
+        pipeline *p = &pl[i];
+        config_strip_view(&cfg, i, &p->cfg);
+        p->zones = config_zone_count(&p->cfg);
+        p->average_mode = !strcmp(p->cfg.topology_mode, "average");
+        p->columns_mode = !strcmp(p->cfg.topology_mode, "columns");
+        p->rx0 = 0; p->ry0 = 0; p->rx1 = 1; p->ry1 = 1;
+        if (p->average_mode && p->cfg.region[0]) {
+            double a, b, w2, h2;
+            if (sscanf(p->cfg.region, "%lf,%lf,%lf,%lf", &a, &b, &w2, &h2) == 4) {
+                p->rx0 = a; p->ry0 = b; p->rx1 = a + w2; p->ry1 = b + h2;
+            } else {
+                log_msg(LOG_WARN, "strip %d: topology.region needs \"x,y,w,h\", using whole image", i + 1);
+            }
+        }
+        p->raw = malloc(sizeof(double) * p->zones * 3);
+        p->target = malloc(sizeof(double) * p->zones * 3);
+        p->zcol = malloc((size_t)p->zones * 3);
+        if (!p->raw || !p->target || !p->zcol || output_open(&p->out, &p->cfg) ||
+            (!p->average_mode && !p->columns_mode &&
+             layout_build(&p->cfg, scaled.w, scaled.h, &p->layout)) ||
+            color_init(&p->color, &p->cfg, p->zones)) {
+            log_msg(LOG_ERROR, "strip %d: initialization failed", i + 1);
+            return 1;
+        }
+        if (!snapshot && sender_start(&p->sender, &p->color, &p->out, p->zones,
+                                      p->cfg.leds_per_zone, p->cfg.rate_hz)) {
+            log_msg(LOG_ERROR, "strip %d: cannot start sender thread", i + 1);
+            return 1;
+        }
+        log_msg(LOG_INFO,
+                "ambilight-agent %s: strip %d/%d: %d zones × %d LEDs → %s %s:%d, %.0f Hz, "
+                "smoothing %.0f ms",
+                AMB_VERSION, i + 1, nstrips, p->zones, p->cfg.leds_per_zone, p->cfg.driver,
+                p->cfg.host, p->cfg.port, p->cfg.rate_hz, p->cfg.smoothing_ms);
+    }
+    if (!snapshot) {
+        amb_sender *senders[AMB_MAX_STRIPS];
+        for (int i = 0; i < nstrips; i++)
+            senders[i] = &pl[i].sender;
+        httpctl_start(&cfg, senders, nstrips);
     }
 
-    if (!snapshot)
-        httpctl_start(&cfg, &snd);
-
-    log_msg(LOG_INFO,
-            "ambilight-agent %s: %d zones × %d LEDs, %s → %s %s:%d, capture up to %.1f fps, "
-            "sending at %.0f Hz, smoothing %.0f ms",
-            AMB_VERSION, zones, cfg.leds_per_zone, cfg.method, cfg.driver, cfg.host, cfg.port,
-            cfg.fps, cfg.rate_hz, cfg.smoothing_ms);
-
     const double period = 1000.0 / cfg.fps, idle_period = 1000.0 / cfg.idle_fps;
-    double black_since = 0; /* start of the current black-frame phase, 0 = none */
+    double black_since = 0;
     stats_t st;
     stats_reset(&st);
     if (!snapshot)
-        report(&cfg, &st, &out, &snd, "starting", 0);
+        report(&cfg, &st, &pl[0].out, &pl[0].sender, "starting", 0);
     double next_report = now_ms() + cfg.stats_interval_s * 1000.0;
     int failures = 0, standby = 0, backoff = cfg.backoff_min_ms, exit_code = 0;
     long frames = 0;
@@ -355,13 +364,7 @@ int main(int argc, char **argv)
     while (running) {
         double t0 = now_ms();
         amb_image frame = {0, 0, NULL};
-        int rc = CAP_OK;
-        if (share_reader) {
-            if (!share_reader_get(share_fd, scaled.px, &scaled.w, &scaled.h, 1200))
-                rc = CAP_ERR_EXEC;
-        } else {
-            rc = capture_frame(&cap, &frame);
-        }
+        int rc = capture_frame(&cap, &frame);
         double t_cap = now_ms();
 
         if (rc != CAP_OK) {
@@ -376,9 +379,10 @@ int main(int argc, char **argv)
             }
             if (!standby && failures >= cfg.standby_after_failures) {
                 standby = 1;
-                log_msg(LOG_INFO, "no frames (standby?) → LEDs off, agent paused");
+                log_msg(LOG_INFO, "no frames (standby?) → LEDs off, agents paused");
                 if (!snapshot)
-                    sender_pause(&snd);
+                    for (int i = 0; i < nstrips; i++)
+                        sender_pause(&pl[i].sender);
             }
             if (snapshot) {
                 exit_code = 1;
@@ -393,22 +397,24 @@ int main(int argc, char **argv)
             failures = 0;
             backoff = cfg.backoff_min_ms;
 
-            if (!share_reader) {
-                image_downscale(&frame, &scaled);
-                if (share_fd >= 0)
-                    share_writer_put(share_fd, scaled.px, scaled.w, scaled.h);
+            image_downscale(&frame, &scaled);
+            double luma = image_mean_luma(&scaled);
+            int black = 0;
+            for (int i = 0; i < nstrips; i++) {
+                pipeline *p = &pl[i];
+                if (p->average_mode)
+                    image_mean_rect(&scaled, p->rx0, p->ry0, p->rx1, p->ry1, p->raw);
+                else if (p->columns_mode)
+                    zones_sample_columns(&scaled, p->zones, p->raw);
+                else
+                    zones_sample(&p->layout, &scaled, p->raw);
+                int b = color_target(&p->color, p->raw, luma, p->target);
+                if (i == 0)
+                    black = b;
+                if (!snapshot && !httpctl_hold(i))
+                    sender_update(&p->sender, p->target, t0);
             }
-            if (average_mode) {
-                image_mean_rect(&scaled, rx0, ry0, rx1, ry1, raw);
-            } else if (columns_mode) {
-                zones_sample_columns(&scaled, zones, raw);
-            } else {
-                zones_sample(&layout, &scaled, raw);
-            }
-            int black = color_target(&color, raw, image_mean_luma(&scaled), target);
             double t_proc = now_ms();
-            if (!snapshot && !httpctl_hold())
-                sender_update(&snd, target, t0);
 
             st.frames++;
             st.black_frames += black;
@@ -419,22 +425,22 @@ int main(int argc, char **argv)
                     (long)frame.w, frame.h, t_cap - t0, cap.decode_ms, t_proc - t_cap);
 
             if (snapshot) {
-                color_smooth(&color, target, 0, zcol); /* no prior state: target as is */
-                char p[AMB_STR + 32];
-                snprintf(p, sizeof(p), "%s/frame.ppm", snapshot);
-                image_write_ppm(&frame, p);
-                snprintf(p, sizeof(p), "%s/scaled.ppm", snapshot);
-                image_write_ppm(&scaled, p);
-                snprintf(p, sizeof(p), "%s/zones.ppm", snapshot);
-                if (!average_mode && !columns_mode)
-                    render_preview(&scaled, &layout, zcol, p);
+                pipeline *p0 = &pl[0];
+                color_smooth(&p0->color, p0->target, 0, p0->zcol);
+                char pth[AMB_STR + 32];
+                snprintf(pth, sizeof(pth), "%s/frame.ppm", snapshot);
+                image_write_ppm(&frame, pth);
+                snprintf(pth, sizeof(pth), "%s/scaled.ppm", snapshot);
+                image_write_ppm(&scaled, pth);
+                snprintf(pth, sizeof(pth), "%s/zones.ppm", snapshot);
+                if (!p0->average_mode && !p0->columns_mode)
+                    render_preview(&scaled, &p0->layout, p0->zcol, pth);
                 printf("snapshot: frame %dx%d, capture %.0f ms (decode %.1f ms), "
                        "process %.1f ms, mean_luma %.1f\n",
-                       frame.w, frame.h, t_cap - t0, cap.decode_ms, t_proc - t_cap,
-                       image_mean_luma(&scaled));
-                for (int z = 0; z < zones; z++)
-                    printf("zone %2d: %3d %3d %3d\n", z, zcol[z * 3], zcol[z * 3 + 1],
-                           zcol[z * 3 + 2]);
+                       frame.w, frame.h, t_cap - t0, cap.decode_ms, t_proc - t_cap, luma);
+                for (int z = 0; z < p0->zones; z++)
+                    printf("zone %2d: %3d %3d %3d\n", z, p0->zcol[z * 3], p0->zcol[z * 3 + 1],
+                           p0->zcol[z * 3 + 2]);
                 image_free(&frame);
                 break;
             }
@@ -450,7 +456,7 @@ int main(int argc, char **argv)
         }
 
         if (now_ms() >= next_report) {
-            report(&cfg, &st, &out, &snd, standby ? "standby" : "running", failures);
+            report(&cfg, &st, &pl[0].out, &pl[0].sender, standby ? "standby" : "running", failures);
             next_report = now_ms() + cfg.stats_interval_s * 1000.0;
             if (logfile && cfg.log_max_kb > 0 && ftell(stderr) > cfg.log_max_kb * 1024L &&
                 freopen(logfile, "w", stderr))
@@ -459,19 +465,22 @@ int main(int argc, char **argv)
     }
 
     if (!snapshot) {
-        sender_stop(&snd);
-        send_black(&out, leds);
-        report(&cfg, &st, &out, NULL, "stopped", failures);
+        for (int i = 0; i < nstrips; i++) {
+            sender_stop(&pl[i].sender);
+            send_black(&pl[i].out, pl[i].zones * pl[i].cfg.leds_per_zone);
+            pl[i].out.close(&pl[i].out);
+            layout_free(&pl[i].layout);
+            color_free(&pl[i].color);
+            free(pl[i].raw);
+            free(pl[i].target);
+            free(pl[i].zcol);
+        }
+        report(&cfg, &st, &pl[0].out, NULL, "stopped", failures);
     }
     log_msg(LOG_INFO, "exited");
-    out.close(&out);
     capture_close(&cap);
-    layout_free(&layout);
-    color_free(&color);
     free(scaled.px);
-    free(raw);
-    free(target);
-    free(zcol);
+    free(pl);
     if (!snapshot)
         unlink(cfg.pid_file);
     return exit_code;

@@ -5,6 +5,29 @@
 #include <stddef.h>
 
 #define AMB_STR 256
+#define AMB_MAX_STRIPS 4
+
+/* One output strip: everything that can differ between strips. The flat fields
+   in amb_config describe strip 1 ([output]/[topology]/[color]); [strip2]..[strip4]
+   override the same keys per strip. */
+typedef struct {
+    int enabled;
+    char host[AMB_STR];
+    int port, offset, destination_id;
+    double rate_hz;
+    int left, top, right, bottom, corner_zones;
+    char topology_mode[16];
+    int columns;
+    char region[64];
+    int start;
+    int clockwise;
+    int leds_per_zone, scale_width, scale_height;
+    double depth;
+    double gamma, brightness, saturation, smoothing_ms, black_threshold;
+    char gamma_mode[16];
+    double gamma_linear;
+    int black_frames;
+} amb_strip;
 
 enum amb_corner { CORNER_BL = 0, CORNER_TL, CORNER_TR, CORNER_BR };
 
@@ -15,6 +38,8 @@ typedef struct {
     int idle_after_s;  /* black-image duration before the idle rate */
     int stats_interval_s;
     char log_level[16];
+    amb_strip strip[AMB_MAX_STRIPS]; /* strip[0] mirrors the flat fields below */
+    int strip_count;
     int ctl_port;  /* HTTP control port (0 = disabled) */
     char ctl_bind[16];
     char ctl_token[64]; /* optional: required in the X-Amb-Token header */
@@ -71,6 +96,8 @@ void config_defaults(amb_config *c);
 int config_load(amb_config *c, const char *path, char *err, size_t errlen);
 /* Checks value ranges; returns 0 = valid. */
 int config_validate(const amb_config *c, char *err, size_t errlen);
+/* Effective configuration of strip i (0 = flat config, 1.. = [strip2]..). */
+void config_strip_view(const amb_config *c, int i, amb_config *out);
 int config_zone_count(const amb_config *c);
 
 #endif
