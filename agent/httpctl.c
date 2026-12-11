@@ -71,8 +71,8 @@ static int has(const char *hay, const char *needle)
     return hay && strstr(hay, needle) != NULL;
 }
 
-static void handle(httpctl_ctx *ctx, int fd, const char *method, const char *path,
-                   const char *body)
+static void handle_query(httpctl_ctx *ctx, int fd, const char *method, const char *path,
+                         const char *query, const char *body)
 {
     if (!strcmp(method, "GET") && !strcmp(path, "/status")) {
         char out[1024];
@@ -89,15 +89,15 @@ static void handle(httpctl_ctx *ctx, int fd, const char *method, const char *pat
         return;
     }
     if (!strcmp(method, "POST")) {
-        int scene = has(body, "scene") || !strcmp(path, "/pause") || has(path, "scene");
-        int ambi = has(body, "ambilight") || !strcmp(path, "/resume") || has(path, "ambilight");
+        int scene = has(body, "scene") || !strcmp(path, "/pause") || has(query, "scene");
+        int ambi = has(body, "ambilight") || !strcmp(path, "/resume") || has(query, "ambilight");
         if (!strcmp(path, "/mode") || !strcmp(path, "/pause") || !strcmp(path, "/resume")) {
             if (!scene && !ambi) {
                 reply(fd, 404, "{\"error\":\"mode missing\"}\n");
                 return;
             }
             int which = 0; /* 0 = all strips */
-            const char *q = strstr(path, "strip=");
+            const char *q = strstr(query, "strip=");
             if (q)
                 which = atoi(q + 6);
             for (int i = 0; i < ctx->nstrips; i++) {
@@ -154,13 +154,21 @@ static void *serve(void *arg)
         ssize_t n = read(c, buf, sizeof(buf) - 1);
         if (n > 0) {
             buf[n] = 0;
-            char method[8] = "", path[256] = "";
-            sscanf(buf, "%7s %255s", method, path);
+            char method[8] = "", target[320] = "", path[256] = "";
+            sscanf(buf, "%7s %319s", method, target);
+            /* separate the query string: "/mode?strip=2" -> path "/mode" + query */
+            char *q = strchr(target, '?');
+            snprintf(path, sizeof(path), "%s", target);
+            char query[128] = "";
+            if (q) {
+                path[q - target] = 0;
+                snprintf(query, sizeof(query), "%s", q + 1);
+            }
             char *hdr_end = strstr(buf, "\r\n\r\n");
             if (!authorized(ctx->cfg, buf))
                 reply(c, 401, "{\"error\":\"unauthorized\"}\n");
             else
-                handle(ctx, c, method, path, hdr_end ? hdr_end + 4 : "");
+                handle_query(ctx, c, method, path, query, hdr_end ? hdr_end + 4 : "");
         }
         close(c);
     }
