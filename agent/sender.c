@@ -32,10 +32,11 @@ static void send_pixels(amb_sender *s, const uint8_t *zcol)
 {
     uint8_t leds[DDP_MAX_DATA];
     int n = s->zones * s->per_zone;
+    memset(leds, 0, (size_t)(s->pad + s->tail) * 3); /* black margins (strip area that stays dark) */
     for (int z = 0; z < s->zones; z++)
         for (int i = 0; i < s->per_zone; i++)
-            memcpy(leds + (z * s->per_zone + i) * 3, zcol + z * 3, 3);
-    s->out->send(s->out, leds, n);
+            memcpy(leds + (s->pad + z * s->per_zone + i) * 3, zcol + z * 3, 3);
+    s->out->send(s->out, leds, s->pad + n + s->tail);
 }
 
 static void *run(void *arg)
@@ -108,13 +109,15 @@ static void *run(void *arg)
 }
 
 int sender_start(amb_sender *s, amb_color *color, amb_output *out, int zones, int per_zone,
-                 double rate_hz)
+                 int pad, int tail, double rate_hz)
 {
     memset(s, 0, sizeof(*s));
     s->color = color;
     s->out = out;
     s->zones = zones;
     s->per_zone = per_zone;
+    s->pad = pad;
+    s->tail = tail;
     s->period_ms = 1000.0 / rate_hz;
     s->target = calloc((size_t)zones * 3, sizeof(double));
     if (!s->target)

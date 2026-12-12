@@ -16,7 +16,7 @@ typedef struct {
 
     amb_color *color; /* smoothing state, owned by the thread after start */
     amb_output *out;
-    int zones, per_zone;
+    int zones, per_zone, pad, tail;
     double period_ms;
 
     /* protected by mu */
@@ -34,7 +34,7 @@ typedef struct {
 } amb_sender_stats;
 
 int sender_start(amb_sender *s, amb_color *color, amb_output *out, int zones, int per_zone,
-                 double rate_hz);
+                 int pad, int tail, double rate_hz);
 /* New target colors from a capture frame (t0 = capture start, for latency). */
 void sender_update(amb_sender *s, const double *target, double t0);
 /* LEDs black and stop sending (standby); sender_update resumes. */

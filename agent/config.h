@@ -22,6 +22,8 @@ typedef struct {
     int start;
     int clockwise;
     int leds_per_zone, scale_width, scale_height;
+    int pad;               /* black pixels sent before the zones (strip area that stays dark) */
+    int tail;              /* black pixels sent after the zones */
     double depth;
     double gamma, brightness, saturation, smoothing_ms, black_threshold;
     char gamma_mode[16];
@@ -80,6 +82,8 @@ typedef struct {
     double smoothing_ms; /* smoothing time constant, 0 = off */
     double black_threshold; /* mean luma 0..255 */
     int black_frames;
+    int pad;
+    int tail;
 
     /* [output] */
     char driver[16]; /* "ddp" | "mock" */

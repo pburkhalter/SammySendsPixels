@@ -334,7 +334,7 @@ int main(int argc, char **argv)
             return 1;
         }
         if (!snapshot && sender_start(&p->sender, &p->color, &p->out, p->zones,
-                                      p->cfg.leds_per_zone, p->cfg.rate_hz)) {
+                                      p->cfg.leds_per_zone, p->cfg.pad, p->cfg.tail, p->cfg.rate_hz)) {
             log_msg(LOG_ERROR, "strip %d: cannot start sender thread", i + 1);
             return 1;
         }
@@ -467,7 +467,7 @@ int main(int argc, char **argv)
     if (!snapshot) {
         for (int i = 0; i < nstrips; i++) {
             sender_stop(&pl[i].sender);
-            send_black(&pl[i].out, pl[i].zones * pl[i].cfg.leds_per_zone);
+            send_black(&pl[i].out, pl[i].cfg.pad + pl[i].zones * pl[i].cfg.leds_per_zone + pl[i].cfg.tail);
             pl[i].out.close(&pl[i].out);
             layout_free(&pl[i].layout);
             color_free(&pl[i].color);

@@ -278,3 +278,29 @@ visible) while the highlights keep the photographic curve (nothing washes out):
 | 192 | **170** | 167 | 137 |
 
 Both strips run that curve.
+
+### Third strip on the second output (GL-C-310WL, GPIO2)
+
+The GL-C-310WL drives two LED outputs: **GPIO16** (default) and **GPIO2**
+(`[strip2]`-style second output in WLED, "LED outputs: 2"). Enable it in the
+WLED UI, then give the strip its own agent block:
+
+```toml
+[strip3]
+host = "192.168.0.32"
+offset = 38        # start of the second output (after the 38 frame pixels)
+mode = "sides"     # bottom edge only
+bottom = 34
+direction = "ccw"
+pad = 13           # black LEDs before the bottom edge (strip left of the TV)
+tail = 14          # black LEDs after it (strip right of the TV)
+```
+
+`pad` and `tail` make the agent send the *whole* output: the far LEDs are set
+black explicitly. Without them those LEDs keep whatever colour they had last
+(WLED only writes the pixels a packet covers).
+
+**Write WLED settings with complete objects.** A partial `hw.led` write (only
+`total`/`ins`) zeroes `maxpwr`/`ledma`; the automatic brightness limiter then
+computes 0 A and the strip stays dark even though `on` is true and brightness
+255. Always send the full `hw.led` object.

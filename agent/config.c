@@ -60,6 +60,8 @@ void config_defaults(amb_config *c)
     c->smoothing_ms = 100.0;
     c->black_threshold = 6.0;
     c->black_frames = 3;
+    c->pad = 0;
+    c->tail = 0;
 
     snprintf(c->driver, sizeof(c->driver), "ddp");
     snprintf(c->host, sizeof(c->host), "127.0.0.1");
@@ -205,6 +207,8 @@ static const strip_field strip_fields[] = {
     {"start", T_CORNER, offsetof(amb_strip, start), 0},
     {"direction", T_DIR, offsetof(amb_strip, clockwise), 0},
     {"leds_per_zone", T_INT, offsetof(amb_strip, leds_per_zone), 0},
+    {"pad", T_INT, offsetof(amb_strip, pad), 0},
+    {"tail", T_INT, offsetof(amb_strip, tail), 0},
     {"scale_width", T_INT, offsetof(amb_strip, scale_width), 0},
     {"scale_height", T_INT, offsetof(amb_strip, scale_height), 0},
     {"depth", T_DBL, offsetof(amb_strip, depth), 0},
@@ -401,6 +405,8 @@ void config_strip_view(const amb_config *c, int i, amb_config *out)
     out->smoothing_ms = s->smoothing_ms;
     out->black_threshold = s->black_threshold;
     out->black_frames = s->black_frames;
+    out->pad = s->pad;
+    out->tail = s->tail;
 }
 
 #define CHECK(cond, ...)                                                                           \
