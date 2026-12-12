@@ -60,6 +60,9 @@ need no additional level shifter.
   (expected: 12 V, GND, DATA).
 - Power it from a 12 V/2 A power supply, **never** from the TV's USB port.
 
+Wiring of both strips (12 V frame and 5 V cabinet, wire colours):
+![Wiring of the two strips](img/verkabelung.png)
+
 ## Setting up WLED
 
 Configuration only, no custom firmware (WLED ≥ 0.14):
