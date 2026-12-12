@@ -2,6 +2,7 @@
 #include "timeutil.h"
 
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 #include <sys/time.h>
 
@@ -32,10 +33,31 @@ static void send_pixels(amb_sender *s, const uint8_t *zcol)
 {
     uint8_t leds[DDP_MAX_DATA];
     int n = s->zones * s->per_zone;
-    memset(leds, 0, (size_t)(s->pad + s->tail) * 3); /* black margins (strip area that stays dark) */
+    memset(leds, 0, (size_t)(s->pad + s->tail) * 3);
     for (int z = 0; z < s->zones; z++)
         for (int i = 0; i < s->per_zone; i++)
             memcpy(leds + (s->pad + z * s->per_zone + i) * 3, zcol + z * 3, 3);
+    if (s->extend > 0 && s->zones > 0) {
+        /* Repeat the edge colours into the margins, `extend` LEDs per side,
+           starting at the LED next to the zone (so the far rest stays dark). */
+        int ep = s->extend < s->pad ? s->extend : s->pad;
+        int et = s->extend < s->tail ? s->extend : s->tail;
+        for (int i = 0; i < ep; i++) {
+            double x = (double)i / (double)(ep + 1);
+            double f = s->fade ? pow(1.0 - x, 1.6) : 1.0;
+            uint8_t *d = leds + (s->pad - 1 - i) * 3;
+            for (int k = 0; k < 3; k++)
+                d[k] = (uint8_t)(zcol[k] * f);
+        }
+        for (int i = 0; i < et; i++) {
+            double x = (double)i / (double)(et + 1);
+            double f = s->fade ? pow(1.0 - x, 1.6) : 1.0;
+            uint8_t *d = leds + (s->pad + n + i) * 3;
+            const uint8_t *src = zcol + (s->zones - 1) * 3;
+            for (int k = 0; k < 3; k++)
+                d[k] = (uint8_t)(src[k] * f);
+        }
+    }
     s->out->send(s->out, leds, s->pad + n + s->tail);
 }
 
@@ -109,7 +131,7 @@ static void *run(void *arg)
 }
 
 int sender_start(amb_sender *s, amb_color *color, amb_output *out, int zones, int per_zone,
-                 int pad, int tail, double rate_hz)
+                 int pad, int tail, int extend, int fade, double rate_hz)
 {
     memset(s, 0, sizeof(*s));
     s->color = color;
@@ -118,6 +140,8 @@ int sender_start(amb_sender *s, amb_color *color, amb_output *out, int zones, in
     s->per_zone = per_zone;
     s->pad = pad;
     s->tail = tail;
+    s->extend = extend;
+    s->fade = fade;
     s->period_ms = 1000.0 / rate_hz;
     s->target = calloc((size_t)zones * 3, sizeof(double));
     if (!s->target)

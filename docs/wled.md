@@ -304,3 +304,21 @@ black explicitly. Without them those LEDs keep whatever colour they had last
 `total`/`ins`) zeroes `maxpwr`/`ledma`; the automatic brightness limiter then
 computes 0 A and the strip stays dark even though `on` is true and brightness
 255. Always send the full `hw.led` object.
+
+### Blending the strip ends (`extend` / `fade`)
+
+A strip that is longer than the TV shows a hard colour edge where the bottom
+edge zones stop. `extend` repeats the first/last zone colour into the margins
+and `fade` dims it towards the strip ends:
+
+```toml
+[strip3]
+pad = 33          # LEDs before the bottom edge (left of the TV)
+bottom = 44       # bottom edge zones
+tail = 13         # LEDs after it (right of the TV)
+extend = 13       # repeat the edge colour, this many LEDs per side
+fade = 1          # fade the repeated colour out: f = (1 - i/(n+1))^1.6
+```
+
+The repeated pixels start at the LED next to the zone, so the far rest of the
+strip stays dark. Set `extend = 0` for plain black margins.

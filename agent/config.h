@@ -22,8 +22,10 @@ typedef struct {
     int start;
     int clockwise;
     int leds_per_zone, scale_width, scale_height;
-    int pad;               /* black pixels sent before the zones (strip area that stays dark) */
-    int tail;              /* black pixels sent after the zones */
+    int pad;               /* pixels sent before the zones (strip area outside the TV) */
+    int tail;              /* pixels sent after the zones */
+    int extend;            /* pad/tail repeat the first/last zone colour, this many LEDs per side */
+    int fade;              /* 1 = fade the extended colour out towards the strip ends */
     double depth;
     double gamma, brightness, saturation, smoothing_ms, black_threshold;
     char gamma_mode[16];
@@ -84,6 +86,8 @@ typedef struct {
     int black_frames;
     int pad;
     int tail;
+    int extend;
+    int fade;
 
     /* [output] */
     char driver[16]; /* "ddp" | "mock" */

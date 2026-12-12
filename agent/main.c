@@ -334,7 +334,8 @@ int main(int argc, char **argv)
             return 1;
         }
         if (!snapshot && sender_start(&p->sender, &p->color, &p->out, p->zones,
-                                      p->cfg.leds_per_zone, p->cfg.pad, p->cfg.tail, p->cfg.rate_hz)) {
+                                      p->cfg.leds_per_zone, p->cfg.pad, p->cfg.tail, p->cfg.extend, p->cfg.fade,
+                                      p->cfg.rate_hz)) {
             log_msg(LOG_ERROR, "strip %d: cannot start sender thread", i + 1);
             return 1;
         }

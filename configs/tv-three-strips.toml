@@ -4,10 +4,12 @@
 #   strip 1  TV frame      Govee H6199 (38 px, GPIO16, 12 V)      192.168.0.32
 #   strip 2  cabinet       WS2812B 84 px, own controller          192.168.0.35
 #   strip 3  under the TV  WS2812B 90 px, 2nd output (GPIO2)      192.168.0.32
-#            LEDs 0-32 dark, 33-76 bottom edge (44 zones), 77-89 dark
+#            LEDs 0-19 dark, 20-32 edge colour (faded), 33-76 bottom
+#            edge (44 zones), 77-89 edge colour (faded)
 #
 # Measured, not assumed: the third strip has 90 LEDs (colour-ruler test), the TV
-# covers 44 of them at ~30 LEDs/m.
+# covers 44 of them at ~30 LEDs/m. `extend`/`fade` repeat the edge zone colour
+# into the margins and fade it out, so the strip does not end in a hard edge.
 #
 # Ambilight — ein Prozess, ein Capture, mehrere Streifen.
 # Streifen 1 ist die flache [output]/[topology]/[color]-Sektion (TV-Rahmen),
@@ -113,6 +115,8 @@ direction = "ccw"         # gespiegelt
 leds_per_zone = 1
 pad = 33                # 33 LEDs links vom TV
 tail = 13                # 90 - 33 - 44 = 13 LEDs rechts
+extend = 13             # je 13 LEDs links/rechts in Randfarbe
+fade = 1                # Helligkeit nach aussen ausblenden
 scale_width = 96
 scale_height = 54
 depth = 0.12
